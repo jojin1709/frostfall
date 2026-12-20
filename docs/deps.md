@@ -1,0 +1,20 @@
+# Dependencies - justification log
+
+One line per dependency: name, why, size impact, license. Size impact is qualitative
+until measured in the release binary; final binary size is reported per phase.
+
+## Phase 1 (app crate)
+
+- winit - windowing, monitor enumeration, event loop (per-monitor overlay windows). Large-ish (windowing core), MIT/Apache-2.0.
+- wgpu - required GPU renderer (dx12 only on Windows, PreMultiplied alpha, instanced quads). Largest single dependency; MIT/Apache-2.0. Necessary per AGENTS.md hard rule 5.
+- tray-icon - system tray icon (AGENTS.md UI: tray is the primary UI). Small, MIT/Apache-2.0.
+- muda - native tray menu (Quit item now, full menu in Phase 2). Small, MIT/Apache-2.0.
+- windows - Win32 extended window styles (click-through, no-activate, tool window) and DWM transparency helpers (AGENTS.md hard rule 6). Bindings only, small code size, MIT/Apache-2.0.
+- tracing - structured logging per coding standards. Tiny, MIT.
+- tracing-subscriber - log output for `tracing`, default level warn. Small, MIT.
+- anyhow - error handling in the app crate per coding standards. Tiny, MIT/Apache-2.0.
+- bytemuck - safe Pod casts for vertex/instance/uniform buffers. Tiny, MIT/Apache-2.0/Zlib.
+- pollster - block on wgpu async init calls. Tiny, MIT/Apache-2.0.
+- png - encode `--screenshot-test` frame to PNG (pure Rust). Small, MIT/Apache-2.0.
+
+No `rand`: a 32-bit xorshift gives deterministic seeding with zero dependency weight.
