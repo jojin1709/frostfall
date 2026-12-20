@@ -25,13 +25,16 @@ pub struct Gpu {
 
 impl Gpu {
     pub fn new() -> anyhow::Result<Self> {
-        let mut backend_options = wgpu::BackendOptions::default();
         #[cfg(target_os = "windows")]
-        {
+        let backend_options = {
             // The only DX12 presentation path that supports per-pixel alpha:
             // a composition swapchain attached to a DirectComposition visual.
-            backend_options.dx12.presentation_system = wgpu::Dx12SwapchainKind::DxgiFromVisual;
-        }
+            let mut options = wgpu::BackendOptions::default();
+            options.dx12.presentation_system = wgpu::Dx12SwapchainKind::DxgiFromVisual;
+            options
+        };
+        #[cfg(not(target_os = "windows"))]
+        let backend_options = wgpu::BackendOptions::default();
 
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends: backends(),
