@@ -4,6 +4,15 @@ version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository = "https://github.com/jojin1709/frostfall"
+authors = ["Jojin John <jojinn1709@gmail.com>"]
+description = "Seasonal desktop overlay - snow, sakura and rain on your desktop."
+
+[package.metadata.wix]
+upgrade-guid = "7EB1DA1E-38CC-446B-B079-1805185E2F55"
+path-guid = "2C7D79D9-FCD1-4597-9787-4798CB37EB2E"
+license = false
+eula = false
 
 [dependencies]
 anyhow = "1.0.105"
