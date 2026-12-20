@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://jojin1709.github.io/frostfall/"><img src="https://img.shields.io/badge/Website-jojin1709.github.io%2Ffrostfall-b8202e?style=flat-square" alt="Website"></a>
   <a href="https://github.com/jojin1709/frostfall/releases/latest"><img src="https://img.shields.io/github/v/release/jojin1709/frostfall?style=flat-square&color=5aa2ff" alt="Latest Release"></a>
-  <a href="Cargo.toml"><img src="https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-30363d?style=flat-square" alt="License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-30363d?style=flat-square" alt="License"></a>
   <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Made%20with-Rust-000000?style=flat-square&logo=rust" alt="Made with Rust"></a>
   <br>
   <a href="https://github.com/jojin1709/frostfall"><img src="https://img.shields.io/github/stars/jojin1709/frostfall?style=social" alt="GitHub stars"></a>
@@ -97,7 +97,7 @@ Frostfall never reads window titles or desktop content and never sends them anyw
 
 ## License
 
-MIT OR Apache-2.0. The full license text is added in the release phase.
+Apache-2.0 - see [LICENSE](LICENSE).
 
 <p align="center">
   <sub>Developed by <strong>JOJIN JOHN</strong> · <a href="mailto:jojinn1709@gmail.com">jojinn1709@gmail.com</a></sub>
