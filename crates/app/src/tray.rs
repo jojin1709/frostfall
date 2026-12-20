@@ -9,38 +9,9 @@ use winit::event_loop::EventLoopProxy;
 
 use crate::app::UserEvent;
 
-/// 32x32 procedurally drawn snowflake icon (white, 6-fold symmetric).
-fn icon_rgba() -> Vec<u8> {
-    const SIZE: u32 = 32;
-    let center = SIZE as f32 / 2.0;
-    let r_max = center - 1.0;
-    let sector = std::f32::consts::PI / 3.0;
-    let mut rgba = vec![0u8; (SIZE * SIZE * 4) as usize];
-    for y in 0..SIZE {
-        for x in 0..SIZE {
-            let dx = x as f32 + 0.5 - center;
-            let dy = y as f32 + 0.5 - center;
-            let r = (dx * dx + dy * dy).sqrt();
-            if r > r_max {
-                continue;
-            }
-            let angle = dy.atan2(dx);
-            let folded = (angle.rem_euclid(sector) - sector / 2.0).abs();
-            let dist = r * folded.sin();
-            let width = 1.4 * (1.0 - 0.5 * r / r_max);
-            let mut alpha = (1.0 - dist / width).clamp(0.0, 1.0);
-            alpha *= ((r_max - r) / 2.0).clamp(0.0, 1.0);
-            if r < 2.0 {
-                alpha = alpha.max(0.9);
-            }
-            if alpha > 0.0 {
-                let idx = ((y * SIZE + x) * 4) as usize;
-                rgba[idx..idx + 4].copy_from_slice(&[255, 255, 255, (alpha * 255.0) as u8]);
-            }
-        }
-    }
-    rgba
-}
+/// 32x32 RGBA app icon (the Frostfall snowman), generated from the master art.
+const ICON_RGBA: &[u8] = include_bytes!("../assets/tray-icon-32.rgba");
+const ICON_SIZE: u32 = 32;
 
 /// Create the tray icon and Quit menu item. The returned `TrayIcon` must be
 /// kept alive for the tray to stay visible.
@@ -50,7 +21,7 @@ pub fn create(proxy: EventLoopProxy<UserEvent>) -> anyhow::Result<TrayIcon> {
     menu.append(&quit)?;
     let quit_id = quit.id().clone();
 
-    let icon = Icon::from_rgba(icon_rgba(), 32, 32)?;
+    let icon = Icon::from_rgba(ICON_RGBA.to_vec(), ICON_SIZE, ICON_SIZE)?;
     let tray = TrayIconBuilder::new()
         .with_menu(Box::new(menu))
         .with_icon(icon)
@@ -72,10 +43,7 @@ mod tests {
 
     #[test]
     fn icon_is_rgba_and_non_empty() {
-        let rgba = icon_rgba();
-        assert_eq!(rgba.len(), 32 * 32 * 4);
-        assert!(rgba.as_chunks::<4>().0.iter().any(|p| p[3] > 0));
-        // Corners stay transparent.
-        assert_eq!(rgba[3], 0);
+        assert_eq!(ICON_RGBA.len(), (ICON_SIZE * ICON_SIZE * 4) as usize);
+        assert!(ICON_RGBA.as_chunks::<4>().0.iter().any(|p| p[3] > 0));
     }
 }
