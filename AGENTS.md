@@ -83,3 +83,20 @@ Verify loop green, CI green on both OSes, docs updated, size reported, manual ch
 - Do not request macOS Screen Recording or Accessibility permission.
 - Do not add telemetry or analytics.
 - Do not hard-code secrets; relay URL comes from config/env with a sensible default.
+
+## Lessons learned
+
+- Click-through on Windows requires BOTH `WS_EX_LAYERED` and `WS_EX_TRANSPARENT`.
+  `WS_EX_TRANSPARENT` alone is not enough: layered-window hit testing only skips
+  the window when both are set.
+- Apply extended window styles AFTER winit's last style write (`set_visible`),
+  and re-apply them on DPI change: winit rewrites `GWL_EXSTYLE` from its own
+  flags on every style update.
+- wgpu DX12 needs the DirectComposition presentation path
+  (`Dx12SwapchainKind::DxgiFromVisual`) for per-pixel alpha; the default
+  HWND flip-model swapchain is always opaque. The window also needs
+  `with_no_redirection_bitmap(true)`.
+- Pinned versions as resolved in Phase 1: winit 0.30.13, wgpu 31.0.1,
+  tray-icon 0.28.0, muda 0.22.3.
+- The test machine has 2 monitors at mixed DPI (125% + 100%); test both and
+  never assume a single monitor or a single scale factor.

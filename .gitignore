@@ -1,2 +1,3 @@
 /target
-/screenshot.png
+# screenshot-test output (repo root only; pack assets elsewhere stay tracked)
+/*.png
