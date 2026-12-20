@@ -1,16 +1,17 @@
 //! Minimal 5x7 bitmap font for the `--debug` overlay.
 //!
-//! Text is emitted as instanced quads using the atlas' solid white cell, so
-//! the debug overlay reuses the snow pipeline (no extra draw call, no font
+//! Text is emitted as plain `sim::Sprite`s using the atlas' solid white cell,
+//! so the debug overlay reuses the snow pipeline (no extra draw call, no font
 //! dependency).
 
-use crate::atlas::Atlas;
-use crate::renderer::Instance;
+use sim::Sprite;
 
 pub const GLYPH_W: usize = 5;
 pub const GLYPH_H: usize = 7;
 /// Horizontal advance in glyph pixels (5 + 1 spacing).
 pub const ADVANCE: usize = 6;
+/// Index of the solid white atlas cell (see render::Atlas).
+pub const WHITE_VARIANT: u32 = 7;
 
 /// Rows of a glyph, top to bottom. Bit 4 is the leftmost pixel.
 pub fn glyph(c: char) -> Option<[u8; GLYPH_H]> {
@@ -147,25 +148,18 @@ pub fn glyph(c: char) -> Option<[u8; GLYPH_H]> {
 }
 
 /// Append one quad per lit glyph pixel.
-pub fn text_instances(
-    text: &str,
-    origin: [f32; 2],
-    scale: f32,
-    atlas: &Atlas,
-    out: &mut Vec<Instance>,
-) {
-    let uv = atlas.white_uv();
+pub fn text_sprites(text: &str, origin: [f32; 2], scale: f32, out: &mut Vec<Sprite>) {
     let mut pen_x = origin[0];
     for c in text.chars() {
         if let Some(rows) = glyph(c) {
             for (row, bits) in rows.iter().enumerate() {
                 for col in 0..GLYPH_W {
                     if bits & (1 << (GLYPH_W - 1 - col)) != 0 {
-                        out.push(Instance {
+                        out.push(Sprite {
                             pos: [pen_x + col as f32 * scale, origin[1] + row as f32 * scale],
                             size: scale,
                             alpha: 0.9,
-                            uv,
+                            variant: WHITE_VARIANT,
                         });
                     }
                 }
@@ -189,35 +183,32 @@ mod tests {
     #[test]
     fn unknown_chars_are_skipped_but_still_advance() {
         assert!(glyph('~').is_none());
-        let atlas = Atlas::new();
         let mut a = Vec::new();
         let mut b = Vec::new();
-        text_instances("A", [0.0, 0.0], 2.0, &atlas, &mut a);
-        text_instances("A~", [0.0, 0.0], 2.0, &atlas, &mut b);
-        assert_eq!(a.len(), b.len());
+        text_sprites("A", [0.0, 0.0], 2.0, &mut a);
+        text_sprites("A~", [0.0, 0.0], 2.0, &mut b);
         assert_eq!(a, b);
     }
 
     #[test]
     fn space_emits_nothing_and_zero_emits_pixels() {
-        let atlas = Atlas::new();
         let mut out = Vec::new();
-        text_instances(" ", [0.0, 0.0], 1.0, &atlas, &mut out);
+        text_sprites(" ", [0.0, 0.0], 1.0, &mut out);
         assert!(out.is_empty());
-        text_instances("0", [0.0, 0.0], 1.0, &atlas, &mut out);
+        text_sprites("0", [0.0, 0.0], 1.0, &mut out);
         assert!(!out.is_empty());
     }
 
     #[test]
     fn quads_follow_origin_and_scale() {
-        let atlas = Atlas::new();
         let mut out = Vec::new();
-        text_instances("1", [100.0, 50.0], 3.0, &atlas, &mut out);
+        text_sprites("1", [100.0, 50.0], 3.0, &mut out);
         assert!(!out.is_empty());
-        for inst in &out {
-            assert!(inst.pos[0] >= 100.0 && inst.pos[0] < 100.0 + 5.0 * 3.0);
-            assert!(inst.pos[1] >= 50.0 && inst.pos[1] < 50.0 + 7.0 * 3.0);
-            assert_eq!(inst.size, 3.0);
+        for s in &out {
+            assert!(s.pos[0] >= 100.0 && s.pos[0] < 100.0 + 5.0 * 3.0);
+            assert!(s.pos[1] >= 50.0 && s.pos[1] < 50.0 + 7.0 * 3.0);
+            assert_eq!(s.size, 3.0);
+            assert_eq!(s.variant, WHITE_VARIANT);
         }
     }
 }

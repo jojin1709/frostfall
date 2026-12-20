@@ -1,23 +1,23 @@
 //! One borderless, transparent, always-on-top, click-through overlay window
-//! per monitor (AGENTS.md hard rule 3) plus its surface, particle field and
-//! per-window render state.
+//! per monitor (AGENTS.md hard rule 3) plus its surface, scene and per-window
+//! render state.
 
 use std::sync::Arc;
 use std::time::Instant;
 
-use crate::atlas::Atlas;
-use crate::debug_text;
-use crate::particles::{FixedTimestep, ParticleField};
-use crate::renderer::{Gpu, Instance, SnowRenderer};
-use crate::win_style;
+use platform::OverlayHost;
+use render::{wgpu, Gpu, QuadRenderer};
+use sim::{FixedTimestep, Intensity, Scene, Sprite, Weather};
 
 use winit::dpi::{PhysicalPosition, PhysicalSize};
 use winit::event_loop::ActiveEventLoop;
 use winit::monitor::MonitorHandle;
-use winit::window::{Window, WindowAttributes, WindowLevel};
+use winit::window::{Window, WindowLevel};
 
-/// Snow quads per overlay window.
-pub const PARTICLE_COUNT: usize = 2000;
+use crate::settings::Settings;
+
+/// Base seed for the per-window deterministic simulations.
+pub const BASE_SEED: u32 = 0x00C0_FFEE;
 
 /// Screen-space rect (physical pixels) that an overlay covers.
 #[derive(Clone, Debug, PartialEq)]
@@ -67,19 +67,6 @@ pub fn fake_monitor_rect(primary: &OverlayRect) -> OverlayRect {
     }
 }
 
-#[cfg(target_os = "windows")]
-fn platform_attributes(attrs: WindowAttributes) -> WindowAttributes {
-    use winit::platform::windows::WindowAttributesExtWindows;
-    attrs
-        .with_skip_taskbar(true)
-        .with_no_redirection_bitmap(true)
-}
-
-#[cfg(not(target_os = "windows"))]
-fn platform_attributes(attrs: WindowAttributes) -> WindowAttributes {
-    attrs
-}
-
 /// Which surface results are worth drawing into.
 fn usable_texture(current: wgpu::CurrentSurfaceTexture) -> Option<wgpu::SurfaceTexture> {
     match current {
@@ -95,18 +82,24 @@ pub struct OverlayWindow {
     pub fps: f32,
     surface: wgpu::Surface<'static>,
     config: wgpu::SurfaceConfiguration,
-    renderer: SnowRenderer,
-    atlas: Atlas,
-    particles: ParticleField,
+    renderer: QuadRenderer,
+    atlas: render::Atlas,
+    scene: Scene,
     timestep: FixedTimestep,
-    instances: Vec<Instance>,
+    sprites: Vec<Sprite>,
     last_frame: Instant,
     frames: u32,
     fps_started: Instant,
 }
 
 impl OverlayWindow {
-    pub fn new(event_loop: &ActiveEventLoop, gpu: &Gpu, rect: OverlayRect) -> anyhow::Result<Self> {
+    pub fn new(
+        event_loop: &ActiveEventLoop,
+        gpu: &Gpu,
+        host: &dyn OverlayHost,
+        rect: OverlayRect,
+        settings: &Settings,
+    ) -> anyhow::Result<Self> {
         let attrs = Window::default_attributes()
             .with_title("Frostfall Overlay")
             .with_decorations(false)
@@ -117,7 +110,8 @@ impl OverlayWindow {
             .with_inner_size(PhysicalSize::new(rect.width.max(1), rect.height.max(1)))
             .with_active(false)
             .with_visible(false);
-        let window = Arc::new(event_loop.create_window(platform_attributes(attrs))?);
+        let attrs = host.configure_window_attributes(attrs);
+        let window = Arc::new(event_loop.create_window(attrs)?);
 
         let surface = gpu.instance.create_surface(window.clone())?;
         let caps = surface.get_capabilities(&gpu.adapter);
@@ -127,7 +121,7 @@ impl OverlayWindow {
         {
             anyhow::bail!(
                 "surface does not support PreMultiplied alpha (supported: {:?}) - \
-                 the Phase 1 transparency gate fails; record it in docs/blockers.md",
+                 the transparency gate fails; record it in docs/blockers.md",
                 caps.alpha_modes
             );
         }
@@ -141,14 +135,15 @@ impl OverlayWindow {
         }
         surface.configure(&gpu.device, &config);
 
-        let atlas = Atlas::new();
-        let renderer = SnowRenderer::new(&gpu.device, &gpu.queue, config.format, &atlas);
-        let particles = ParticleField::new(
-            PARTICLE_COUNT,
-            config.width as f32,
-            config.height as f32,
-            0xC0FF_EE00 ^ rect.x as u32 ^ ((rect.y as u32) << 8),
-        );
+        let atlas = render::Atlas::new();
+        let renderer = QuadRenderer::new(&gpu.device, &gpu.queue, config.format, &atlas);
+
+        let seed = BASE_SEED ^ rect.x as u32 ^ ((rect.y as u32) << 8) ^ (rect.width << 16);
+        let mut scene = Scene::new(config.width as f32, config.height as f32, seed);
+        for weather in Weather::ALL {
+            scene.set_enabled(weather, settings.effects.enabled(weather));
+        }
+        scene.set_intensity(settings.intensity.into());
 
         tracing::info!(
             name = %rect.name,
@@ -162,10 +157,9 @@ impl OverlayWindow {
         );
 
         window.set_visible(true);
-        // Apply the permanent click-through / no-activate / tool-window styles
-        // AFTER the window is shown: winit rewrites GWL_EXSTYLE from its own
-        // flags on every style update, so anything set earlier is clobbered.
-        win_style::make_click_through_no_activate(&window);
+        // Apply the permanent click-through styles AFTER the window is shown:
+        // winit rewrites GWL_EXSTYLE from its own flags on every style update.
+        host.prepare_overlay_window(&window);
 
         Ok(Self {
             window,
@@ -175,61 +169,59 @@ impl OverlayWindow {
             config,
             renderer,
             atlas,
-            particles,
+            scene,
             timestep: FixedTimestep::new(30.0, 4),
-            instances: Vec::with_capacity(PARTICLE_COUNT + 512),
+            sprites: Vec::with_capacity(4096),
             last_frame: Instant::now(),
             frames: 0,
             fps_started: Instant::now(),
         })
     }
 
-    pub fn particle_count(&self) -> usize {
-        self.particles.particles.len()
+    pub fn set_effect(&mut self, weather: Weather, enabled: bool) {
+        self.scene.set_enabled(weather, enabled);
     }
 
-    pub fn resize(&mut self, gpu: &Gpu, size: PhysicalSize<u32>) {
+    pub fn set_intensity(&mut self, intensity: Intensity) {
+        self.scene.set_intensity(intensity);
+    }
+
+    pub fn particle_count(&self) -> usize {
+        self.scene.particle_count()
+    }
+
+    pub fn resize(&mut self, gpu: &Gpu, host: &dyn OverlayHost, size: PhysicalSize<u32>) {
         if size.width == 0 || size.height == 0 {
             return;
         }
         self.config.width = size.width;
         self.config.height = size.height;
         self.surface.configure(&gpu.device, &self.config);
-        self.particles.resize(size.width as f32, size.height as f32);
+        self.scene.resize(size.width as f32, size.height as f32);
         // DPI changes make winit rewrite the window styles; re-apply ours.
-        win_style::make_click_through_no_activate(&self.window);
+        host.prepare_overlay_window(&self.window);
     }
 
     /// Advance the simulation and draw one frame.
-    pub fn render(&mut self, gpu: &Gpu, debug: bool) -> anyhow::Result<()> {
+    pub fn render(&mut self, gpu: &Gpu) -> anyhow::Result<()> {
         let now = Instant::now();
         let dt = now.duration_since(self.last_frame).as_secs_f32().min(0.25);
         self.last_frame = now;
 
         for _ in 0..self.timestep.advance(dt) {
-            self.particles.update(self.timestep.step);
+            self.scene.update(self.timestep.step);
         }
 
-        self.instances.clear();
-        self.particles
-            .write_instances(&self.atlas, &mut self.instances);
-        if debug {
-            let text = format!(
-                "FPS {} P {} {}X{}",
-                self.fps.round() as u32,
-                self.particles.particles.len(),
-                self.config.width,
-                self.config.height
-            );
-            debug_text::text_instances(&text, [8.0, 8.0], 2.0, &self.atlas, &mut self.instances);
-        }
+        self.sprites.clear();
+        self.scene.write_sprites(&mut self.sprites);
 
         self.renderer.write_globals(
             &gpu.queue,
             self.config.width as f32,
             self.config.height as f32,
         );
-        self.renderer.upload_instances(&gpu.queue, &self.instances);
+        self.renderer
+            .upload_sprites(&gpu.queue, &self.atlas, &self.sprites);
 
         let Some(frame) = usable_texture(self.surface.get_current_texture()) else {
             // Outdated/lost surfaces are reconfigured; occluded or timed-out
@@ -253,12 +245,7 @@ impl OverlayWindow {
                     depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color {
-                            r: 0.0,
-                            g: 0.0,
-                            b: 0.0,
-                            a: 0.0,
-                        }),
+                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
                         store: wgpu::StoreOp::Store,
                     },
                 })],
@@ -267,7 +254,7 @@ impl OverlayWindow {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            self.renderer.draw(&mut pass, self.instances.len() as u32);
+            self.renderer.draw(&mut pass, self.sprites.len() as u32);
         }
         gpu.queue.submit(Some(encoder.finish()));
         gpu.queue.present(frame);
@@ -300,12 +287,7 @@ mod tests {
 
     #[test]
     fn negative_monitor_coordinates_are_preserved() {
-        let primary = rect(0, 0, 1920, 1080, 1.0);
         let left = rect(-2560, -300, 2560, 1440, 1.25);
-        // The overlay math must never clamp monitor positions.
-        for r in [&primary, &left] {
-            assert_eq!(r.x, r.x); // values are used verbatim in window creation
-        }
         assert_eq!(left.x, -2560);
         assert_eq!(left.y, -300);
     }

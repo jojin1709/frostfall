@@ -48,3 +48,35 @@ Intel Iris Xe (chosen, low-power) + NVIDIA RTX 3050, DX12.
       corner.
 - [ ] The overlay never takes focus and never blocks keyboard or mouse input.
 - [ ] With `--fake-monitor` a second overlay appears on top of the primary one.
+
+## Phase 2 - Core crates and v0.1 (Windows)
+
+### Automated
+
+- [x] Verify loop green (fmt, clippy `-D warnings`, nextest, release build).
+- [x] `--screenshot-test`: 1920x1080 offscreen frame with all three effects -
+      >90% fully transparent pixels, visible particles, all pixels
+      premultiplied (rgb <= alpha).
+- [x] sim unit tests: determinism per seed, fixed timestep, splash lifecycle,
+      bounded splash slots, intensity capacities, resize recycling, no NaN.
+- [x] platform units: fullscreen rect-cover math (taskbar, negative monitor
+      origins), fake detector, config dir shape.
+- [x] settings units: first-run defaults, TOML round-trip, garbage falls back
+      to defaults, unknown keys ignored, fps clamp.
+- [x] Live overlay transparency still passes after the crate split
+      (`scripts/verify-overlay.ps1`).
+
+### Needs a human
+
+- [ ] Tray menu works: Snow / Sakura / Rain check items, Intensity Low/Medium/
+      High, 30/60 FPS, Pause 1 hour (auto-resumes after an hour), Quit.
+- [ ] Snow, sakura and rain look right; rain splashes at the bottom edge.
+- [ ] Settings persist across a restart (`%APPDATA%\Frostfall\settings.toml`)
+      and the first run uses snow only, Low, 30 FPS.
+- [ ] Starting a fullscreen game or video pauses the overlay; closing it
+      resumes.
+- [ ] Both monitors at mixed DPI still show one overlay each.
+- [ ] The overlay is still absent from the taskbar/Alt-Tab and never steals
+      focus.
+- [ ] The tray icon shows the Frostfall snowman icon.
+

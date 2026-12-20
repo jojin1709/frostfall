@@ -1,96 +1,24 @@
-//! wgpu renderer: one DX12/Metal instance, instanced textured quads from a
-//! single procedural atlas, premultiplied alpha blending.
+//! Instanced textured-quad pipeline with premultiplied alpha.
 //!
-//! Hard rules honored here (AGENTS.md #5): wgpu with ONLY dx12 (Windows) and
-//! metal (macOS) backends, `PreMultiplied` alpha, low-power adapter, instanced
-//! quads + one texture atlas.
+//! All sprites share one atlas and one draw call: the instance buffer carries
+//! the pixel-space quad plus its UV rect (mapped from `sim::Sprite::variant`).
+
+use bytemuck::{Pod, Zeroable};
+use sim::Sprite;
 
 use crate::atlas::Atlas;
-use bytemuck::{Pod, Zeroable};
 
-/// Upper bound of quads per overlay per frame (2000 snow + debug text).
-pub const MAX_INSTANCES: usize = 4096;
+/// Upper bound of quads per overlay per frame
+/// (3 effects x High intensity + splashes + debug text).
+pub const MAX_INSTANCES: usize = 8192;
 
-/// One textured quad: pixel-space position, size, opacity and atlas UV rect.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
-pub struct Instance {
-    pub pos: [f32; 2],
-    pub size: f32,
-    pub alpha: f32,
-    pub uv: [f32; 4],
-}
-
-/// Only the backends the project supports are enabled at runtime.
-pub fn backends() -> wgpu::Backends {
-    #[cfg(target_os = "windows")]
-    {
-        wgpu::Backends::DX12
-    }
-    #[cfg(target_os = "macos")]
-    {
-        wgpu::Backends::METAL
-    }
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    {
-        wgpu::Backends::PRIMARY
-    }
-}
-
-/// Shared GPU objects: instance, adapter, device and queue.
-pub struct Gpu {
-    pub instance: wgpu::Instance,
-    pub adapter: wgpu::Adapter,
-    pub device: wgpu::Device,
-    pub queue: wgpu::Queue,
-}
-
-impl Gpu {
-    pub fn new() -> anyhow::Result<Self> {
-        let mut backend_options = wgpu::BackendOptions::default();
-        #[cfg(target_os = "windows")]
-        {
-            // The only DX12 presentation path that supports per-pixel alpha:
-            // a composition swapchain attached to a DirectComposition visual.
-            backend_options.dx12.presentation_system = wgpu::Dx12SwapchainKind::DxgiFromVisual;
-        }
-
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
-            backends: backends(),
-            backend_options,
-            ..wgpu::InstanceDescriptor::new_without_display_handle()
-        });
-
-        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::LowPower,
-            compatible_surface: None,
-            force_fallback_adapter: false,
-            apply_limit_buckets: false,
-        }))?;
-
-        let info = adapter.get_info();
-        tracing::info!(
-            name = %info.name,
-            backend = ?info.backend,
-            device_type = ?info.device_type,
-            "wgpu adapter selected"
-        );
-
-        let (device, queue) =
-            pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
-                label: Some("frostfall.device"),
-                required_features: wgpu::Features::empty(),
-                required_limits: wgpu::Limits::downlevel_defaults(),
-                ..Default::default()
-            }))?;
-
-        Ok(Self {
-            instance,
-            adapter,
-            device,
-            queue,
-        })
-    }
+struct Instance {
+    pos: [f32; 2],
+    size: f32,
+    alpha: f32,
+    uv: [f32; 4],
 }
 
 const SHADER: &str = r#"
@@ -140,17 +68,17 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
 }
 "#;
 
-/// Per-surface renderer: pipeline, atlas bindings and instance buffer.
-pub struct SnowRenderer {
-    pub pipeline: wgpu::RenderPipeline,
-    pub bind_group: wgpu::BindGroup,
+/// Per-surface quad renderer: pipeline, atlas bindings and instance buffer.
+pub struct QuadRenderer {
+    pipeline: wgpu::RenderPipeline,
+    bind_group: wgpu::BindGroup,
     globals: wgpu::Buffer,
     vertex_buffer: wgpu::Buffer,
-    pub instance_buffer: wgpu::Buffer,
-    pub instance_capacity: usize,
+    instance_buffer: wgpu::Buffer,
+    capacity: usize,
 }
 
-impl SnowRenderer {
+impl QuadRenderer {
     pub fn new(
         device: &wgpu::Device,
         queue: &wgpu::Queue,
@@ -158,12 +86,12 @@ impl SnowRenderer {
         atlas: &Atlas,
     ) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("snow.wgsl"),
+            label: Some("quad.wgsl"),
             source: wgpu::ShaderSource::Wgsl(SHADER.into()),
         });
 
         let bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("snow.bgl"),
+            label: Some("quad.bgl"),
             entries: &[
                 wgpu::BindGroupLayoutEntry {
                     binding: 0,
@@ -195,7 +123,7 @@ impl SnowRenderer {
         });
 
         let globals = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("snow.globals"),
+            label: Some("quad.globals"),
             size: 16,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
@@ -244,7 +172,7 @@ impl SnowRenderer {
         });
 
         let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("snow.bg"),
+            label: Some("quad.bg"),
             layout: &bind_group_layout,
             entries: &[
                 wgpu::BindGroupEntry {
@@ -277,20 +205,20 @@ impl SnowRenderer {
         );
 
         let instance_buffer = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("snow.instances"),
+            label: Some("quad.instances"),
             size: (MAX_INSTANCES * std::mem::size_of::<Instance>()) as u64,
             usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
 
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("snow.layout"),
+            label: Some("quad.layout"),
             bind_group_layouts: &[Some(&bind_group_layout)],
             immediate_size: 0,
         });
 
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("snow.pipeline"),
+            label: Some("quad.pipeline"),
             layout: Some(&pipeline_layout),
             vertex: wgpu::VertexState {
                 module: &shader,
@@ -375,8 +303,12 @@ impl SnowRenderer {
             globals,
             vertex_buffer,
             instance_buffer,
-            instance_capacity: MAX_INSTANCES,
+            capacity: MAX_INSTANCES,
         }
+    }
+
+    pub fn capacity(&self) -> usize {
+        self.capacity
     }
 
     pub fn write_globals(&self, queue: &wgpu::Queue, width: f32, height: f32) {
@@ -384,13 +316,19 @@ impl SnowRenderer {
         queue.write_buffer(&self.globals, 0, bytemuck::cast_slice(&data));
     }
 
-    pub fn upload_instances(&self, queue: &wgpu::Queue, instances: &[Instance]) {
-        let count = instances.len().min(self.instance_capacity);
-        queue.write_buffer(
-            &self.instance_buffer,
-            0,
-            bytemuck::cast_slice(&instances[..count]),
-        );
+    /// Convert simulation sprites into GPU instances and upload them.
+    pub fn upload_sprites(&self, queue: &wgpu::Queue, atlas: &Atlas, sprites: &[Sprite]) {
+        let count = sprites.len().min(self.capacity);
+        let mut instances = Vec::with_capacity(count);
+        for s in &sprites[..count] {
+            instances.push(Instance {
+                pos: s.pos,
+                size: s.size,
+                alpha: s.alpha,
+                uv: atlas.sprite_uv(s.variant),
+            });
+        }
+        queue.write_buffer(&self.instance_buffer, 0, bytemuck::cast_slice(&instances));
     }
 
     /// Record the draw for `count` instances into an existing pass.

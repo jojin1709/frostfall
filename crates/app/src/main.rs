@@ -5,14 +5,11 @@
 //! overlay and a headless `--screenshot-test`.
 
 mod app;
-mod atlas;
 mod debug_text;
 mod overlay;
-mod particles;
-mod renderer;
 mod screenshot;
+mod settings;
 mod tray;
-mod win_style;
 
 use std::process::ExitCode;
 

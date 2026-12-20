@@ -18,3 +18,9 @@ until measured in the release binary; final binary size is reported per phase.
 - png - encode `--screenshot-test` frame to PNG (pure Rust). Small, MIT/Apache-2.0.
 
 No `rand`: a 32-bit xorshift gives deterministic seeding with zero dependency weight.
+
+## Phase 2 (crate split)
+
+- serde - derive (de)serialization for the settings file; already in the graph transitively via winit/muda, so marginal size is small. MIT/Apache-2.0.
+- toml - settings format mandated by PHASES.md ("TOML settings in the OS config dir"); already in the graph transitively, small. MIT/Apache-2.0.
+- No new runtime crates otherwise: sim/render/platform were split from code that already existed in app.
