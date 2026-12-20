@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frostfall: Christmas app for PC and PC with snow on your desktop</title>
+<meta name="description" content="Snow on every window, snowmen on your desktop, Santa riding by, a little train that delivers gifts to your friends, and a Yeti who wants your snowman.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fdfbfa; --card:#f5f1ee; --ink:#111113; --muted:#6e6e76; --line:#ebe6e2;
+    --red:#b8202e; --red-soft:#fbe9ea; --green:#1d6b3a; --blue:#2273e0;
+    --radius:28px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;background:var(--bg)}
+  body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  img{display:block;max-width:100%}
+  a{color:inherit;text-decoration:none}
+  button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+  .wrap{width:min(1120px,calc(100% - 40px));margin-inline:auto}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* banner */
+  .banner{position:relative;background:var(--red);color:#fff;text-align:center;font-size:13px;font-weight:700;padding:8px 0 10px;display:flex;justify-content:center;align-items:center;gap:10px}
+  .banner::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;background:repeating-linear-gradient(-45deg,var(--red) 0 6px,#fff 6px 12px)}
+  .flake-ico{width:13px;height:13px}
+
+  /* header */
+  header{position:sticky;top:0;z-index:50;background:rgba(253,251,250,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:64px;width:min(1072px,calc(100% - 40px));margin-inline:auto;margin-top:4px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px;letter-spacing:-.01em}
+  .brand img{width:32px;height:32px;border-radius:8px}
+  .links{display:flex;gap:28px;font-size:14.5px;color:#3a3a40}
+  .links a{position:relative;transition:color .2s}
+  .links a:hover{color:var(--ink)}
+  .new{position:absolute;top:-14px;right:-26px;background:#e5383b;color:#fff;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px}
+  .nav-right{display:flex;gap:10px;align-items:center}
+  .btn-dl{background:var(--red-soft);color:var(--red);font-weight:600;font-size:14.5px;padding:10px 16px;border-radius:999px;transition:background .2s}
+  .btn-dl:hover{background:#f7d9dc}
+  .lang{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:9px 12px;font-size:13px;font-weight:600;background:#fff}
+  .flag{width:20px;height:13px;border-radius:2px;background:repeating-linear-gradient(#b22234 0 1px,#fff 1px 2px);position:relative;overflow:hidden}
+  .flag::before{content:"";position:absolute;left:0;top:0;width:9px;height:7px;background:#3c3b6e}
+  .menu-btn{display:none;width:40px;height:40px;border-radius:999px;border:1px solid var(--line);align-items:center;justify-content:center;background:#fff}
+
+  /* hero */
+  .hero{text-align:center;padding:80px 0 56px}
+  h1{font-size:clamp(44px,7vw,74px);font-weight:700;letter-spacing:-.045em;line-height:1.02}
+  .xmas{position:relative;color:var(--red);display:inline-block}
+  .hat{position:absolute;left:-14px;top:-26px;width:58px;height:46px;transform:rotate(-14deg)}
+  .hat .cone{position:absolute;left:8px;top:2px;width:44px;height:34px;background:var(--red);border-radius:26px 30px 4px 4px}
+  .hat .brim{position:absolute;left:2px;bottom:2px;width:54px;height:13px;background:#fff;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+  .hat .pom{position:absolute;left:-4px;top:16px;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+  .green{color:var(--green)}
+  .hero p.lead{max-width:540px;margin:24px auto 0;color:var(--muted);font-size:19px;line-height:1.55}
+  .ctas{display:flex;gap:12px;justify-content:center;margin-top:32px;flex-wrap:wrap}
+  .store{display:flex;align-items:center;gap:12px;background:var(--blue);color:#fff;min-width:196px;padding:10px 18px;border-radius:10px;text-align:left;box-shadow:0 8px 20px -8px rgba(34,115,224,.7);transition:transform .2s,background .2s}
+  .store:hover{transform:translateY(-2px);background:#1a64c9}
+  .store svg{width:24px;height:24px;flex:none}
+  .store small{display:block;font-size:11px;opacity:.85;line-height:1.2}
+  .store b{font-size:19px;font-weight:600;line-height:1.2}
+  .once{margin-top:16px;font-size:13px;color:var(--muted)}
+
+  /* laptop */
+  .laptop-zone{padding:0 0 30px}
+  .laptop-shell{background:linear-gradient(#f4f3f5,#ececef);border:1px solid #eceaec;border-radius:36px;padding:16px 20px 0;max-width:1120px;margin-inline:auto}
+  .bezel{background:#101012;border-radius:26px 26px 0 0;padding:12px 12px 12px;box-shadow:0 30px 60px -30px rgba(30,20,60,.35)}
+  .screen{position:relative;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:#1c1b3a url(./img/hero-night.png) center/cover;user-select:none;touch-action:none}
+  .menubar{position:absolute;inset:0 0 auto;height:22px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;color:#fff;font-size:10px;background:rgba(10,10,30,.35);backdrop-filter:blur(8px);z-index:4}
+  .menubar span{margin-right:12px}
+  .menubar b{margin-right:12px}
+  #snow{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+  .watch{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;background:#fff;color:var(--ink);font-weight:600;font-size:16px;padding:16px 24px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:6;transition:transform .2s,opacity .3s}
+  .watch:hover{transform:translate(-50%,-50%) scale(1.04)}
+  .watch.hide{opacity:0;pointer-events:none}
+  .play{width:0;height:0;border-left:14px solid var(--red);border-top:9px solid transparent;border-bottom:9px solid transparent;border-radius:2px}
+  .finder{position:absolute;left:30%;top:28%;width:38%;height:42%;background:rgba(30,30,40,.86);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.15);border-radius:10px;z-index:2;cursor:grab;opacity:0;transform:scale(.92);transition:opacity .4s,transform .4s;color:#e9e9ef;font-size:11px;display:flex;flex-direction:column;overflow:hidden}
+  .finder.on{opacity:1;transform:none}
+  .finder:active{cursor:grabbing}
+  .finder .bar{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .dot{width:9px;height:9px;border-radius:50%}
+  .finder .body{display:flex;flex:1}
+  .finder .side{width:34%;padding:8px 10px;display:flex;flex-direction:column;gap:6px;color:#b9b9c6;border-right:1px solid rgba(255,255,255,.08)}
+  .finder .side .sel{color:#fff;background:rgba(255,255,255,.1);border-radius:4px;padding:1px 4px;margin:0 -4px}
+  .finder .files{flex:1;display:flex;gap:18px;padding:16px;flex-wrap:wrap;align-content:flex-start}
+  .folder{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px}
+  .folder i{width:36px;height:28px;background:linear-gradient(#5ab0ff,#2d8cf0);border-radius:4px;position:relative}
+  .folder i::before{content:"";position:absolute;left:0;top:-4px;width:14px;height:6px;background:#5ab0ff;border-radius:3px 3px 0 0}
+  .hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);background:#fff;color:var(--ink);font-weight:700;font-size:12px;padding:4px 10px;border-radius:4px;z-index:5;opacity:0;transition:opacity .4s;white-space:nowrap}
+  .hint.on{opacity:1}
+  .dock{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:6px;padding:6px 8px;background:rgba(255,255,255,.18);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.25);border-radius:14px;z-index:4}
+  .dock::before{content:"";position:absolute;left:4px;right:4px;top:-5px;height:7px;background:#fff;border-radius:8px 8px 3px 3px;box-shadow:0 -1px 3px rgba(255,255,255,.6)}
+  .app{width:30px;height:30px;border-radius:8px}
+  .sep{width:1px;background:rgba(255,255,255,.35);margin:2px 3px}
+  .snowman{position:absolute;bottom:52px;left:calc(50% - 4px);z-index:5;width:26px;height:40px}
+  .snowman::before{content:"";position:absolute;bottom:0;left:0;width:26px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#dfe6f5)}
+  .snowman::after{content:"";position:absolute;bottom:20px;left:5px;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#dfe6f5)}
+  .snowpile-screen{position:absolute;left:0;right:0;bottom:0;height:7%;background:radial-gradient(ellipse at 10% 100%,#fff 40%,transparent 41%) ,radial-gradient(ellipse at 40% 100%,#f3f6ff 45%,transparent 46%),radial-gradient(ellipse at 75% 100%,#fff 42%,transparent 43%),radial-gradient(ellipse at 100% 100%,#eef2ff 40%,transparent 41%);background-size:40% 100%,45% 100%,40% 100%,35% 100%;background-repeat:no-repeat;background-position:0 0,30% 0,72% 0,100% 0;z-index:3;pointer-events:none}
+  .base{height:16px;background:linear-gradient(#d9d8dd,#bcbbc2);margin:0 -32px;border-radius:0 0 16px 16px;position:relative}
+  .base::before{content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);width:14%;height:6px;background:#a9a8b0;border-radius:0 0 8px 8px}
+
+  /* section heads */
+  section{scroll-margin-top:80px}
+  .sh{text-align:center;padding:96px 0 40px}
+  h2{font-size:clamp(34px,5vw,50px);font-weight:700;letter-spacing:-.04em;line-height:1.08;text-wrap:balance}
+  h2 .g, h3 .g{color:var(--muted)}
+  .sh p{max-width:430px;margin:20px auto 0;color:var(--muted);font-size:17px;line-height:1.6;text-wrap:pretty}
+
+  /* carousel */
+  .car{position:relative}
+  .track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:0 max(20px,calc((100% - 1120px)/2)) 20px}
+  .track::-webkit-scrollbar{display:none}
+  .reel{flex:none;width:236px;aspect-ratio:9/16;border-radius:22px;overflow:hidden;position:relative;scroll-snap-align:start;background:#111;box-shadow:0 12px 30px -16px rgba(0,0,0,.5)}
+  .reel img{width:100%;height:100%;object-fit:cover;transition:transform 6s linear}
+  .reel:hover img{transform:scale(1.08)}
+  .reel canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .cap{position:absolute;left:12%;right:8%;top:26%;background:#fff;color:#000;font-weight:800;font-size:13px;padding:5px 8px;border-radius:3px;line-height:1.25;width:fit-content}
+  .mute{position:absolute;right:12px;bottom:12px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+  .mute svg{width:16px;height:16px;color:#fff}
+  .arrow{position:absolute;top:calc(50% - 32px);width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;z-index:2;transition:transform .2s}
+  .arrow:hover{transform:scale(1.06)}
+  .arrow svg{width:18px;height:18px}
+  .arrow.l{left:max(8px,calc((100% - 1120px)/2 - 8px))}
+  .arrow.r{right:max(8px,calc((100% - 1120px)/2 - 8px))}
+
+  /* feature panels */
+  .panel{background:var(--card);border-radius:36px;display:flex;align-items:center;gap:48px;padding:56px;margin-top:96px}
+  .panel.rev{flex-direction:row-reverse}
+  .panel .txt{flex:1;padding-inline:0 8px}
+  .panel h3{font-size:clamp(32px,4.4vw,48px);font-weight:700;letter-spacing:-.04em;line-height:1.1;text-wrap:balance}
+  .panel p{color:var(--muted);font-size:17px;line-height:1.65;margin-top:22px;max-width:460px;text-wrap:pretty}
+  .panel .media{flex:1;display:flex;justify-content:center}
+  .phone{width:320px;aspect-ratio:3/4.4;border-radius:28px;overflow:hidden;position:relative;box-shadow:0 30px 50px -24px rgba(0,0,0,.45)}
+  .phone > img{width:100%;height:100%;object-fit:cover}
+  .phone canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .bauble{position:absolute;top:24%;left:52%;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff6b6b,#b8202e 60%,#7a0f18);animation:swing 3s ease-in-out infinite;transform-origin:50% -60px}
+  .bauble::before{content:"";position:absolute;left:50%;top:-60px;width:1px;height:58px;background:#e8c07a}
+  .bauble::after{content:"";position:absolute;left:10px;top:-5px;width:10px;height:6px;background:#d4af37;border-radius:2px}
+  @keyframes swing{50%{transform:rotate(10deg)}}
+  .btn-red{display:inline-flex;align-items:center;gap:8px;margin-top:28px;background:var(--red);color:#fff;font-weight:600;padding:13px 20px;border-radius:999px;transition:background .2s}
+  .btn-red:hover{background:#9c1825}
+
+  .appui{width:320px;aspect-ratio:3/4.4;border-radius:28px;overflow:hidden;position:relative;background:linear-gradient(160deg,#0b1c4d,#123a8a 70%,#1856c0);color:#fff;padding:26px 0 0 26px;box-shadow:0 30px 50px -24px rgba(0,0,0,.45)}
+  .appwin{background:rgba(13,27,70,.9);border:1px solid rgba(255,255,255,.12);border-radius:14px 0 0 14px;height:100%;padding:12px 0 0 16px;font-size:11px}
+  .appwin .row{display:flex;gap:6px;margin-bottom:16px}
+  .appwin .t{display:flex;gap:6px;align-items:center;font-weight:700;font-size:13px;margin-bottom:12px}
+  .appwin .t img{width:22px;height:22px;border-radius:5px}
+  .tabs{display:flex;gap:14px;color:#a8b4d6;font-weight:600;margin-bottom:18px;white-space:nowrap}
+  .tabs .on{background:rgba(255,255,255,.14);color:#fff;padding:2px 10px;border-radius:999px;margin:-2px -6px}
+  .box{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);border-radius:10px 0 0 10px;padding:12px;margin-bottom:14px}
+  .box b{display:block;font-size:12.5px;margin-bottom:6px}
+  .box p{color:#c9d3ee;font-size:10.5px;line-height:1.4;margin:0}
+  .inp{margin-top:10px;border:1px solid rgba(255,255,255,.22);border-radius:6px 0 0 6px;padding:8px 10px;display:flex;gap:8px;align-items:center;font-size:11px}
+  .caret{width:1px;height:12px;background:#fff;animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .train{position:absolute;bottom:16px;left:-120px;display:flex;gap:4px;align-items:flex-end;animation:train 7s linear infinite}
+  .car-t{width:34px;height:22px;background:var(--red);border-radius:4px;position:relative}
+  .car-t:first-child{width:40px;height:28px;background:#1d6b3a;border-radius:4px 10px 4px 4px}
+  .car-t::after{content:"";position:absolute;left:5px;right:5px;bottom:-5px;height:8px;background:radial-gradient(circle,#222 3px,transparent 4px) 0 0/12px 8px repeat-x}
+  .gift{position:absolute;top:-12px;left:8px;width:16px;height:12px;background:#f5c542;border-radius:2px;box-shadow:inset 7px 0 0 -5px #b8202e}
+  @keyframes train{to{transform:translateX(560px)}}
+
+  .games{flex:1;display:flex;flex-direction:column;gap:12px}
+  .game{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:2.4/1}
+  .game img{width:100%;height:100%;object-fit:cover}
+  .tag{position:absolute;left:12px;top:12px;background:rgba(255,255,255,.92);color:var(--ink);font-size:13px;font-weight:600;padding:4px 12px;border-radius:999px;z-index:2}
+  .sling{background:linear-gradient(#dfeaff,#b9d1fb);position:relative}
+  .sling .y{position:absolute;left:18%;bottom:8%;width:84px;height:78%}
+  .sling .stem{position:absolute;left:34px;bottom:0;width:16px;height:52%;border-radius:8px;background:repeating-linear-gradient(45deg,#fff 0 6px,#d6303f 6px 12px);border:2px solid #b8202e}
+  .sling .arm{position:absolute;bottom:44%;width:16px;height:56%;border-radius:8px;background:repeating-linear-gradient(45deg,#fff 0 6px,#d6303f 6px 12px);border:2px solid #b8202e}
+  .sling .arm.a{left:12px;transform:rotate(-20deg)}
+  .sling .arm.b{right:12px;transform:rotate(20deg)}
+  .ball{position:absolute;left:10%;top:38%;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d8e2f5);box-shadow:0 2px 6px rgba(0,0,0,.15);animation:throw 2.8s cubic-bezier(.3,.6,.4,1) infinite}
+  @keyframes throw{0%,15%{transform:translate(0,0) scale(1);opacity:1}75%{transform:translate(min(52vw,360px),-40px) scale(.55);opacity:1}100%{transform:translate(min(56vw,390px),-30px) scale(.5);opacity:0}}
+  .tsnow{position:absolute;right:12%;bottom:10%;width:46px;height:110px}
+  .tsnow i{position:absolute;left:50%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#dbe4f5)}
+  .tsnow .b1{bottom:0;width:46px;height:46px}.tsnow .b2{bottom:38px;width:34px;height:34px}
+  .tsnow .hatt{position:absolute;left:50%;transform:translateX(-50%);bottom:70px;width:26px;height:24px;background:#222;border-radius:3px}
+  .tsnow .hatt::before{content:"";position:absolute;left:-7px;right:-7px;bottom:-2px;height:5px;background:#222;border-radius:2px}
+  .tsnow .scarf{position:absolute;left:50%;transform:translateX(-50%);bottom:36px;width:36px;height:7px;background:#1d8a46;border-radius:4px}
+  .gsnow{position:absolute;left:0;right:0;bottom:0;height:12%;background:#fff;border-radius:50% 50% 0 0/100% 100% 0 0}
+
+  /* weather */
+  .wgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .wcard{background:var(--card);border-radius:var(--radius);padding:32px 32px 32px;display:flex;flex-direction:column}
+  .wcard h3{font-size:29px;font-weight:600;letter-spacing:-.03em;line-height:1.2}
+  .wcard p{color:var(--muted);font-size:15px;margin-top:12px;min-height:46px}
+  .wimg{position:relative;margin-top:28px;border-radius:18px;overflow:hidden;aspect-ratio:16/9.6;cursor:crosshair}
+  .wimg img{width:100%;height:100%;object-fit:cover}
+  .wimg canvas{position:absolute;inset:0;width:100%;height:100%}
+
+  /* wallpapers */
+  .seg-row{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:40px}
+  .seg{display:flex;background:#f1eeec;border:1px solid var(--line);border-radius:999px;padding:4px;overflow-x:auto;max-width:100%;scrollbar-width:none}
+  .seg button{font-size:13.5px;font-weight:500;color:var(--muted);padding:7px 12px;border-radius:999px;white-space:nowrap;transition:all .2s}
+  .seg button[aria-pressed="true"]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .pause{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:500;color:var(--muted);background:#f1eeec;border:1px solid var(--line);padding:0 16px;border-radius:999px;min-height:40px}
+  .pause svg{width:12px;height:12px}
+  .wpgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 16px}
+  .wp figure{display:flex;flex-direction:column;gap:12px}
+  .wp .im{border-radius:18px;overflow:hidden;aspect-ratio:16/10;box-shadow:0 14px 24px -18px rgba(0,0,0,.45)}
+  .wp img{width:100%;height:100%;object-fit:cover;transition:filter 1.2s ease,transform .4s}
+  .wp .im:hover img{transform:scale(1.04)}
+  .wp figcaption{font-size:14.5px;font-weight:500}
+
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .step{background:var(--card);border-radius:var(--radius);padding:20px 28px 40px;text-align:center;position:relative}
+  .num{position:absolute;left:18px;top:18px;width:38px;height:38px;border-radius:50%;background:#fff;border:1px solid var(--line);color:var(--red);font-weight:500;font-size:15px;display:flex;align-items:center;justify-content:center}
+  .step img{width:120px;height:120px;object-fit:contain;margin:6px auto 18px;mix-blend-mode:multiply;transition:transform .3s}
+  .step:hover img{transform:translateY(-6px) rotate(-3deg)}
+  .step h3{font-size:18px;font-weight:600}
+  .step p{color:var(--muted);font-size:15px;margin-top:8px;line-height:1.6;text-wrap:pretty}
+
+  /* reviews */
+  .rating{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:22px;color:var(--muted);font-size:16px;flex-wrap:wrap}
+  .rating b{color:var(--ink)}
+  .stars{display:flex;gap:2px;color:#f5a70a}
+  .stars svg{width:20px;height:20px}
+  .rcols{columns:3;column-gap:12px}
+  .rv{break-inside:avoid;background:var(--card);border-radius:24px;padding:24px;margin-bottom:12px}
+  .rv-h{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px}
+  .rv-h b{display:block;font-weight:600;font-size:15px}
+  .rv-h span{font-size:14px;color:var(--muted)}
+  .rv .stars svg{width:16px;height:16px}
+  .rv p{margin-top:14px;font-size:16px;line-height:1.65}
+  .rv .tr{font-size:14px;color:var(--muted);margin-top:8px;line-height:1.6}
+
+  /* pricing */
+  .prices{display:flex;justify-content:center;gap:20px;flex-wrap:wrap}
+  .plan{width:372px;max-width:100%;background:#fff;border:1px solid #e2ddd9;border-radius:30px;padding:40px 32px 32px;text-align:center}
+  .striped{width:372px;max-width:100%;padding:5px;border-radius:32px;background:repeating-linear-gradient(-45deg,#d6303f 0 10px,#fff 10px 20px);position:relative}
+  .striped .plan{width:100%;border:0;border-radius:27px}
+  .badge{position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;font-size:12.5px;font-weight:700;padding:3px 12px;border-radius:999px}
+  .plan h3{font-size:15px;font-weight:600}
+  .price{font-size:62px;font-weight:700;letter-spacing:-.04em;line-height:1.15;margin-top:6px}
+  .striped .price{color:var(--red)}
+  .plan .note{font-size:14px;font-weight:600}
+  .plan ul{list-style:none;display:flex;flex-direction:column;gap:10px;margin:28px auto 30px;width:fit-content;text-align:left;font-size:15px}
+  .plan li{display:flex;gap:12px;align-items:center}
+  .plan li svg{width:16px;height:16px;color:var(--green)}
+  .buy{display:block;width:100%;padding:14px;border-radius:999px;font-weight:600;background:var(--card);transition:background .2s}
+  .buy:hover{background:#ebe5e0}
+  .striped .buy{background:var(--red);color:#fff}
+  .striped .buy:hover{background:#9c1825}
+  .req{text-align:center;color:var(--muted);font-size:13px;margin-top:36px}
+
+  /* faq */
+  .faq{display:grid;grid-template-columns:1fr 1.4fr;gap:40px;padding:120px 0 120px}
+  .faq h2{text-align:left;position:sticky;top:100px;align-self:start}
+  details{border-bottom:1px solid var(--line)}
+  summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:22px 0;font-size:17px;font-weight:500;cursor:pointer}
+  summary::-webkit-details-marker{display:none}
+  summary svg{width:16px;height:16px;color:var(--muted);transition:transform .25s;flex:none}
+  details[open] summary svg{transform:rotate(180deg)}
+  details p{color:var(--muted);padding:0 40px 22px 0;font-size:15.5px;line-height:1.65}
+
+  /* footer */
+  footer{border-top:1px solid var(--line);padding:48px 0 64px}
+  .fgrid{display:grid;grid-template-columns:2fr 1fr .9fr;gap:32px;width:min(1072px,calc(100% - 40px));margin-inline:auto}
+  .fgrid p{color:var(--muted);font-size:13.5px;margin-top:20px}
+  .soc{display:flex;gap:8px;margin-top:20px}
+  .soc a{width:36px;height:36px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;transition:background .2s}
+  .soc a:hover{background:#ebe5e0}
+  .soc svg{width:17px;height:17px}
+  .copy{color:var(--muted);font-size:12.5px;margin-top:24px}
+  .fcol h4{font-size:12px;letter-spacing:.08em;font-weight:500;color:var(--muted);margin-bottom:18px}
+  .fcol ul{list-style:none;display:flex;flex-direction:column;gap:12px;font-size:13.5px;color:#4a4a52}
+  .fcol a:hover{color:var(--ink)}
+
+  /* cookie */
+  .cookie{position:fixed;right:12px;bottom:12px;z-index:60;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 8px 12px 14px;display:flex;align-items:center;gap:16px;max-width:360px;box-shadow:0 10px 30px rgba(0,0,0,.08);font-size:12.5px;color:var(--muted);line-height:1.4;transition:opacity .3s,transform .3s}
+  .cookie.gone{opacity:0;transform:translateY(20px);pointer-events:none}
+  .cookie .b{display:flex;gap:8px;flex:none}
+  .cookie button{padding:7px 12px;border-radius:999px;font-weight:600;font-size:13px}
+  .cookie .no{background:var(--card);color:var(--ink)}
+  .cookie .ok{background:var(--red);color:#fff;padding:7px 14px}
+
+  .reveal{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in{opacity:1;transform:none}
+
+  @media (max-width:900px){
+    .links,.lang{display:none}
+    .menu-btn{display:flex}
+    .links.open{display:flex;position:absolute;top:68px;left:0;right:0;flex-direction:column;gap:0;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 20px 16px}
+    .links.open a{padding:12px 0}
+    .panel,.panel.rev{flex-direction:column;padding:36px 24px;gap:32px;align-items:stretch}
+    .wgrid,.steps{grid-template-columns:1fr}
+    .wpgrid{grid-template-columns:1fr 1fr}
+    .rcols{columns:2}
+    .faq{grid-template-columns:1fr;gap:16px}
+    .faq h2{position:static}
+    .fgrid{grid-template-columns:1fr 1fr}
+    .fgrid > :first-child{grid-column:1/-1}
+    .menubar span:nth-child(n+4){display:none}
+  }
+  @media (max-width:560px){
+    .hero{padding:56px 0 40px}
+    .wpgrid{grid-template-columns:1fr}
+    .rcols{columns:1}
+    .laptop-shell{padding:8px 8px 0;border-radius:22px}
+    .bezel{padding:6px;border-radius:16px 16px 0 0}
+    .base{margin:0 -14px}
+    .watch{font-size:14px;padding:12px 18px}
+    .dock{transform:translateX(-50%) scale(.7);transform-origin:bottom center}
+    .snowman{display:none}
+    .phone,.appui{width:100%}
+    .cookie{left:12px;max-width:none}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="banner">
+  <svg class="flake-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1M9 3l3 3 3-3M9 21l3-3 3 3M3 9l3 3-3 3M21 9l-3 3 3 3"/></svg>
+  Christmas is Coming
+  <svg class="flake-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1M9 3l3 3 3-3M9 21l3-3 3 3M3 9l3 3-3 3M21 9l-3 3 3 3"/></svg>
+</div>
+
+<header>
+  <nav class="nav" aria-label="Main">
+    <a href="#top" class="brand"><img src="./img/logo.png" alt="">Frostfall</a>
+    <div class="links" id="links">
+      <a href="#effects">Effects</a>
+      <a href="#wallpapers">Wallpapers</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/jojin1709/frostfall">GitHub</a>
+      
+    </div>
+    <div class="nav-right">
+      <a href="#pricing" class="btn-dl">Download</a>
+      <button class="lang" aria-label="Language: English"><span class="flag" aria-hidden="true"></span>EN
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="links">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="hero wrap">
+    <h1>
+      <span class="xmas"><span class="hat" aria-hidden="true"><span class="cone"></span><span class="pom"></span><span class="brim"></span></span>Christmas</span> is here<br>
+      On your <span class="green">Mac</span> and <span class="green">PC</span>
+    </h1>
+    <p class="lead">Snow on every window, snowmen on your desktop, Santa riding by, a little train that delivers gifts to your friends, and a Yeti who wants your snowman.</p>
+    <div class="ctas">
+      <a class="store" href="https://github.com/jojin1709/frostfall/releases/latest">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>
+        <span><small>Download for</small><b>Mac</b></span>
+      </a>
+      <a class="store" href="https://github.com/jojin1709/frostfall/releases/latest">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 3h9.5v9.5H2zM12.5 3H22v9.5h-9.5zM2 13.5h9.5V23H2zM12.5 13.5H22V23h-9.5z"/></svg>
+        <span><small>Download for</small><b>Windows</b></span>
+      </a>
+    </div>
+    <p class="once">Free and open source. Windows 11, macOS on the way.</p>
+  </section>
+
+  <div class="laptop-zone wrap" style="width:min(1120px,calc(100% - 24px))">
+    <div class="laptop-shell">
+      <div class="bezel">
+        <div class="screen" id="screen">
+          <div class="menubar" aria-hidden="true">
+            <div><svg width="10" height="10" viewBox="0 0 24 24" fill="#fff" style="vertical-align:-1px;margin-right:12px"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span><span>Help</span></div>
+            <div><span>18%</span><span id="clock">Sun 20 Dec 14:29</span></div>
+          </div>
+          <div class="finder" id="finder" role="img" aria-label="A draggable Finder window collecting snow">
+            <div class="bar"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span><span style="margin-left:10px;font-weight:600">Downloads</span></div>
+            <div class="body">
+              <div class="side"><span>Recents</span><span>Applications</span><span>Desktop</span><span class="sel">Downloads</span><span>iCloud Drive</span></div>
+              <div class="files"><div class="folder"><i></i>wallpapers</div><div class="folder"><i></i>Assets</div><div class="folder"><i></i>Photos</div></div>
+            </div>
+          </div>
+          <canvas id="snow" aria-hidden="true"></canvas>
+          <div class="snowpile-screen" aria-hidden="true"></div>
+          <div class="snowman" aria-hidden="true"></div>
+          <div class="dock" aria-hidden="true">
+            <span class="app" style="background:linear-gradient(90deg,#2fb4ff 50%,#e9f3ff 50%)"></span>
+            <span class="app" style="background:radial-gradient(circle,#c9c9cf 30%,#7b7b84 32%,#9c9ca5 60%)"></span>
+            <span class="app" style="background:linear-gradient(#ffd84a 45%,#fff8dc 45%)"></span>
+            <span class="app" style="background:radial-gradient(circle,#1ed760 55%,#111 57%)"></span>
+            <span class="app" style="background:#e9502f"></span>
+            <span class="sep"></span>
+            <span class="app" style="background:linear-gradient(#cfd2d8,#9ea2ab)"></span>
+          </div>
+          <div class="hint" id="hint">Drag the window, the snow flies off</div>
+          <button class="watch" id="watch"><span class="play" aria-hidden="true"></span>Watch it snow</button>
+        </div>
+      </div>
+      <div class="base" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <section id="effects">
+    <div class="sh wrap reveal">
+      <h2>Fling a window.<br><span class="g">The snow flies off.</span></h2>
+      <p>Recorded on a real Mac. Snow piles up on your windows, and when you drag one, it slides right off.</p>
+    </div>
+    <div class="car">
+      <button class="arrow l" id="prev" aria-label="Previous videos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg></button>
+      <div class="track" id="track"></div>
+      <button class="arrow r" id="next" aria-label="Next videos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+
+    <div class="wrap">
+      <div class="panel reveal">
+        <div class="txt">
+          <h3>Decorate your desktop.<br><span class="g">Trees, baubles and snowmen.</span></h3>
+          <p>Grow up to three Christmas trees and hang baubles, lights and candy canes on them, with a star on top. Roll snowmen and put them on your windows. It all stays where you leave it.</p>
+        </div>
+        <div class="media">
+          <div class="phone"><img src="./img/christmas.png" alt="A snowy cabin with string lights and a red bauble swinging from a branch"><span class="bauble" aria-hidden="true"></span><canvas data-fx="snow" aria-hidden="true"></canvas>
+            <span class="mute" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg></span></div>
+        </div>
+      </div>
+
+      <div class="panel rev reveal">
+        <div class="txt">
+          <h3>Send gifts to friends.<br><span class="g">A little train brings them.</span></h3>
+          <p>Build a snowman or a tree, click it, and a little train with an elf carries it to your friend&apos;s desktop. Or just send a note. Invite friends from the Friends tab.</p>
+        </div>
+        <div class="media">
+          <div class="appui">
+            <div class="appwin">
+              <div class="row"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#555"></span></div>
+              <div class="t"><img src="./img/logo.png" alt="">Frostfall</div>
+              <div class="tabs"><span>Effects</span><span>Wallpapers</span><span class="on">Friends</span><span>Guide</span><span>Changes</span></div>
+              <div class="box"><b>Send Gifts to your Friends or Partner</b><p>Invite them by email and send each other snowmen, trees and notes.</p>
+                <div class="inp"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span id="typed"></span><span class="caret"></span></div>
+                <p style="margin-top:10px;opacity:.7">19 invites left today</p></div>
+              <div class="box"><b>Your friends</b><p>No friends yet. Invite one above.</p></div>
+            </div>
+            <div class="train" aria-hidden="true"><span class="car-t"></span><span class="car-t"><span class="gift"></span></span><span class="car-t"><span class="gift" style="background:#7fc8ff"></span></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel reveal">
+        <div class="txt">
+          <h3>Play with friends.<br><span class="g">Or anyone online.</span></h3>
+          <p>Fight a snowy battle in Age of Christmas against a friend, a stranger online or the computer. Or load the slingshot and throw snowballs right onto a friend&apos;s screen.</p>
+          <a href="#effects" class="btn-red">See how it plays <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+        <div class="games">
+          <div class="game"><span class="tag">Age of Christmas</span><img src="./img/aoc.png" alt="Cartoon armies of snowmen and reindeer facing a yeti army in Age of Christmas"></div>
+          <div class="game sling" role="img" aria-label="A candy cane slingshot throwing a snowball at a snowman"><span class="tag">Snowball slingshot</span>
+            <div class="gsnow"></div>
+            <div class="y"><span class="arm a"></span><span class="arm b"></span><span class="stem"></span></div>
+            <span class="ball"></span>
+            <div class="tsnow"><i class="b1"></i><i class="b2"></i><span class="scarf"></span><span class="hatt"></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="sh reveal" style="padding-top:120px">
+      <h2>Six kinds of weather.<br><span class="g">Pick one, switch any time.</span></h2>
+    </div>
+    <div class="wgrid" id="wgrid"></div>
+  </section>
+
+  <section id="wallpapers" class="wrap">
+    <div class="sh reveal" style="padding-top:120px">
+      <h2>17 wallpapers that match.<br><span class="g">Set in one click, on every screen.</span></h2>
+    </div>
+    <div class="seg-row">
+      <div class="seg" id="seg" role="group" aria-label="Time of day"></div>
+      <button class="pause" id="pause" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M8 5v14M16 5v14"/></svg><span>Pause</span></button>
+    </div>
+    <div class="wpgrid wp" id="wpgrid"></div>
+  </section>
+
+  <section class="wrap">
+    <div class="sh reveal" style="padding-top:120px">
+      <h2>Up in a minute.<br><span class="g">Three steps, no setup.</span></h2>
+    </div>
+    <div class="steps">
+      <div class="step reveal"><span class="num">1</span><img src="./img/cat.png" alt="Cat in a Santa hat"><h3>Download</h3><p>Get the latest release from GitHub. Windows 11 today, macOS on the way.</p></div>
+      <div class="step reveal"><span class="num">2</span><img src="./img/bunny.png" alt="Bunny holding a gingerbread cookie"><h3>Run Frostfall</h3><p>Unzip and open it. No key, no account, no setup.</p></div>
+      <div class="step reveal"><span class="num">3</span><img src="./img/penguin.png" alt="Penguin in a big Santa hat"><h3>Pick the weather</h3><p>Choose an effect and an intensity. It lives in your tray after that.</p></div>
+    </div>
+  </section>
+
+  <section id="pricing" class="wrap">
+    <div class="sh reveal" style="padding-top:120px">
+      <h2>Free.<br><span class="g">Forever.</span></h2>
+      <p style="max-width:none">Every effect, every update. No subscription, no account.</p>
+    </div>
+    <div class="prices reveal">
+      <div class="striped">
+        <span class="badge">Free forever</span>
+        <div class="plan">
+          <h3>Everyone</h3><div class="price">$0</div><p class="note">Open source. No keys, no subscription.</p>
+          <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 5 5L20 7"/></svg>Windows 11 and macOS</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 5 5L20 7"/></svg>All features included</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m5 12 5 5L20 7"/></svg>Every future update</li></ul>
+          <a class="buy" style="display:block;text-align:center" href="https://github.com/jojin1709/frostfall/releases/latest">Download free</a>
+        </div>
+      </div>
+    </div>
+    <p class="req">Windows 11 · macOS · Free and open source</p>
+  </section>
+
+  <section id="faq" class="wrap faq">
+    <h2>A few things<br><span class="g">worth knowing.</span></h2>
+    <div id="faqList"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="fgrid">
+    <div>
+      <a href="#top" class="brand"><img src="./img/logo.png" alt="">Frostfall</a>
+      <p>Snow, snowmen and Christmas on your desktop.</p>
+      <div class="soc">
+        <a href="#top" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg></a>
+        <a href="#top" aria-label="TikTok"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 3c.3 2.3 1.7 3.8 4 4v3c-1.5 0-2.8-.4-4-1.2v6.4A6 6 0 1 1 10.5 9v3.2a2.9 2.9 0 1 0 2.9 2.9V3z"/></svg></a>
+        <a href="#top" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 8.2a3 3 0 0 0-2.1-2.1C18 5.6 12 5.6 12 5.6s-6 0-7.9.5A3 3 0 0 0 2 8.2 31 31 0 0 0 1.6 12 31 31 0 0 0 2 15.8a3 3 0 0 0 2.1 2.1c1.9.5 7.9.5 7.9.5s6 0 7.9-.5a3 3 0 0 0 2.1-2.1c.3-1.2.4-2.5.4-3.8s-.1-2.6-.4-3.8zM10 15V9l5.2 3z"/></svg></a>
+      </div>
+      <p class="copy">&copy; 2026 · Made by Jojin John</p>
+    </div>
+    <div class="fcol"><h4>PRODUCT</h4><ul>
+      <li><a href="#effects">Snow on Windows 11</a></li><li><a href="#effects">Christmas app for PC</a></li><li><a href="#effects">Age of Christmas</a></li><li><a href="#faq">How to install</a></li><li><a href="#faq">Is Frostfall safe?</a></li><li><a href="#faq">Is it free?</a></li><li><a href="#effects">Frostfall alternatives</a></li><li><a href="#wallpapers">Christmas wallpapers</a></li><li><a href="#effects">Best snow apps for Windows</a></li><li><a href="https://github.com/jojin1709/frostfall">GitHub</a></li></ul></div>
+    <div class="fcol"><h4>HELP &amp; LEGAL</h4><ul>
+      <li><a href="#faq">Help</a></li><li><a href="#faq">Privacy Policy</a></li><li><a href="#faq">Terms of Use</a></li><li><a href="#top" id="cookieLink">Cookie settings</a></li></ul></div>
+  </div>
+</footer>
+
+<div class="cookie" id="cookie" role="dialog" aria-label="Cookie notice">
+  <span>A cookie shows us what to improve on this site. This cookie is only for the website.</span>
+  <div class="b"><button class="no" data-c>No thanks</button><button class="ok" data-c>OK</button></div>
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const starSvg = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3 6.9 7.5.7-5.7 5 1.7 7.4L12 18.3 5.5 22l1.7-7.4-5.7-5 7.5-.7z"/></svg>';
+const starOff = '<svg viewBox="0 0 24 24" fill="#d9d4cf"><path d="m12 2 3 6.9 7.5.7-5.7 5 1.7 7.4L12 18.3 5.5 22l1.7-7.4-5.7-5 7.5-.7z"/></svg>';
+
+/* header menu + cookie */
+$('#menuBtn').addEventListener('click', e => {
+  const open = $('#links').classList.toggle('open');
+  e.currentTarget.setAttribute('aria-expanded', open);
+});
+$('#links').addEventListener('click', () => $('#links').classList.remove('open'));
+document.querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => $('#cookie').classList.add('gone')));
+$('#cookieLink').addEventListener('click', e => { e.preventDefault(); $('#cookie').classList.remove('gone'); });
+
+/* clock */
+const tick = () => { const d = new Date(); $('#clock').textContent = d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','') + ' ' + d.toTimeString().slice(0,5); };
+tick(); setInterval(tick, 30000);
+
+/* canvas helper */
+function fitCanvas(c) {
+  const r = c.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+  c.width = r.width * dpr; c.height = r.height * dpr;
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w: r.width, h: r.height };
+}
+
+/* ===== Laptop snow with piling + flinging ===== */
+(() => {
+  const screen = $('#screen'), canvas = $('#snow'), win = $('#finder'), hint = $('#hint');
+  let S = fitCanvas(canvas), flakes = [], loose = [], rate = 0.6, running = true;
+  const BIN = 4; let pile = [];
+  const winRect = () => { const s = screen.getBoundingClientRect(), r = win.getBoundingClientRect(); return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }; };
+  const resetPile = () => { pile = new Array(Math.ceil(win.offsetWidth / BIN)).fill(0); };
+  resetPile();
+  new ResizeObserver(() => { S = fitCanvas(canvas); resetPile(); }).observe(screen);
+
+  const spawn = () => flakes.push({ x: Math.random() * S.w, y: -5, r: Math.random() * 2 + .8, vy: Math.random() * .6 + .5, ph: Math.random() * 6.28 });
+
+  $('#watch').addEventListener('click', e => {
+    e.currentTarget.classList.add('hide'); rate = 3.2;
+    win.classList.add('on'); setTimeout(() => hint.classList.add('on'), 2500);
+  });
+
+  /* drag window */
+  let drag = null, lastX = 0, lastY = 0, vx = 0, vy = 0;
+  win.addEventListener('pointerdown', e => {
+    const r = winRect(); drag = { dx: e.clientX - win.getBoundingClientRect().left, dy: e.clientY - win.getBoundingClientRect().top };
+    lastX = e.clientX; lastY = e.clientY; win.setPointerCapture(e.pointerId); hint.classList.remove('on');
+  });
+  win.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const s = screen.getBoundingClientRect();
+    let x = e.clientX - s.left - drag.dx, y = e.clientY - s.top - drag.dy;
+    x = Math.max(-win.offsetWidth * .5, Math.min(s.width - win.offsetWidth * .5, x));
+    y = Math.max(22, Math.min(s.height - 60, y));
+    vx = e.clientX - lastX; vy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
+    win.style.left = x + 'px'; win.style.top = y + 'px';
+    if (Math.hypot(vx, vy) > 3) fling(vx, vy);
+  });
+  win.addEventListener('pointerup', () => drag = null);
+
+  function fling(dvx, dvy) {
+    const r = winRect();
+    pile.forEach((hgt, i) => {
+      for (let k = 0; k < hgt / 1.6; k++) loose.push({ x: r.x + i * BIN + Math.random() * BIN, y: r.y - Math.random() * hgt, vx: -dvx * (.3 + Math.random() * .5) + (Math.random() - .5) * 2, vy: -Math.abs(dvy) * .2 - Math.random() * 2, r: Math.random() * 1.8 + 1, life: 1 });
+    });
+    resetPile();
+  }
+
+  function frame() {
+    const { ctx, w, h } = S;
+    ctx.clearRect(0, 0, w, h);
+    if (Math.random() < rate % 1) spawn();
+    for (let i = 0; i < Math.floor(rate); i++) spawn();
+    const on = win.classList.contains('on'), r = winRect();
+    ctx.fillStyle = '#fff';
+    for (let i = flakes.length - 1; i >= 0; i--) {
+      const f = flakes[i]; f.ph += .02; f.y += f.vy; f.x += Math.sin(f.ph) * .4;
+      if (on && !drag && f.x > r.x && f.x < r.x + r.w) {
+        const bi = Math.floor((f.x - r.x) / BIN), top = r.y - (pile[bi] || 0);
+        if (f.y >= top && f.y < top + 4) { if (pile[bi] < 14) { pile[bi] += f.r * .5; if (bi > 0 && pile[bi] - pile[bi-1] > 2) pile[bi-1] += .3; if (bi < pile.length - 1 && pile[bi] - pile[bi+1] > 2) pile[bi+1] += .3; } flakes.splice(i, 1); continue; }
+      }
+      if (f.y > h) { flakes.splice(i, 1); continue; }
+      ctx.globalAlpha = .9; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill();
+    }
+    /* pile on window */
+    if (on && pile.some(v => v > .5)) {
+      ctx.globalAlpha = 1; ctx.beginPath(); ctx.moveTo(r.x + 4, r.y + 1);
+      pile.forEach((v, i) => ctx.lineTo(r.x + i * BIN + BIN / 2, r.y - v + 1));
+      ctx.lineTo(r.x + r.w - 4, r.y + 1); ctx.closePath();
+      ctx.shadowColor = 'rgba(180,200,255,.6)'; ctx.shadowBlur = 4; ctx.fill(); ctx.shadowBlur = 0;
+    }
+    /* flung snow */
+    for (let i = loose.length - 1; i >= 0; i--) {
+      const p = loose[i]; p.vy += .18; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.life -= .008;
+      if (p.y > h || p.life <= 0) { loose.splice(i, 1); continue; }
+      ctx.globalAlpha = p.life; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (running) requestAnimationFrame(frame);
+  }
+  if (!reduce) requestAnimationFrame(frame);
+})();
+
+/* ===== Generic weather particles ===== */
+const FX = {
+  snow:   { n: 70, init: p => Object.assign(p, { r: Math.random()*2+1, vy: Math.random()*.6+.4, vx: 0 }), color: () => 'rgba(255,255,255,.9)' },
+  leaves: { n: 26, init: p => Object.assign(p, { r: Math.random()*4+4, vy: Math.random()*.6+.5, vx: Math.random()*.6-.3, rot: Math.random()*6, c: ['#e8742a','#d9481f','#f2a93b','#b6421c'][Math.random()*4|0] }) },
+  stars:  { n: 5,  init: p => Object.assign(p, { x: Math.random()*p.w*1.2, y: -Math.random()*p.h*.6, vx: -(Math.random()*3+3), vy: Math.random()*2+2, len: Math.random()*40+30 }) },
+  rain:   { n: 90, init: p => Object.assign(p, { vy: Math.random()*4+7, vx: -1, len: Math.random()*10+8 }) },
+  sakura: { n: 30, init: p => Object.assign(p, { r: Math.random()*3+3, vy: Math.random()*.5+.4, vx: Math.random()*.5+.2, rot: Math.random()*6 }) },
+  fireflies: { n: 34, init: p => Object.assign(p, { y: Math.random()*p.h, vx: Math.random()-.5, vy: Math.random()-.5, ph: Math.random()*6 }) },
+};
+function runFx(canvas, type) {
+  let S = fitCanvas(canvas), parts = [], mouse = null, active = false, splashes = [], flash = 0;
+  const host = canvas.parentElement;
+  new ResizeObserver(() => S = fitCanvas(canvas)).observe(host);
+  host.addEventListener('pointermove', e => { const r = host.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }; });
+  host.addEventListener('pointerleave', () => mouse = null);
+  const make = (fresh) => { const p = { w: S.w, h: S.h, x: Math.random()*S.w, y: fresh ? Math.random()*S.h : -10 }; FX[type].init(p); if (type==='stars' && !fresh) {} return p; };
+  for (let i = 0; i < FX[type].n; i++) parts.push(make(true));
+  new IntersectionObserver(([en]) => { active = en.isIntersecting; if (active) requestAnimationFrame(loop); }).observe(canvas);
+  function loop() {
+    const { ctx, w, h } = S; ctx.clearRect(0, 0, w, h);
+    if (type === 'rain' && Math.random() < .003) flash = 1;
+    if (flash > 0) { ctx.fillStyle = `rgba(220,230,255,${flash*.35})`; ctx.fillRect(0,0,w,h); flash -= .05; }
+    parts.forEach((p, i) => {
+      if (mouse && type !== 'fireflies' && type !== 'stars') { const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy); if (d < 50) { p.vx += dx / d * .4; p.vy += dy / d * .1; } }
+      if (type === 'snow') { p.x += Math.sin((p.y + i) * .02) * .3 + p.vx; p.vx *= .95; p.y += p.vy; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill(); }
+      else if (type === 'leaves' || type === 'sakura') {
+        p.rot += .03; p.x += p.vx + Math.sin(p.rot) * .6; p.vx = p.vx * .98 + (type==='sakura' ? .006 : 0); p.y += p.vy;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = type === 'leaves' ? p.c : '#f7b6c9';
+        ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * .55, 0, 0, 6.28); ctx.fill(); ctx.restore();
+      }
+      else if (type === 'rain') {
+        p.x += p.vx; p.y += p.vy; ctx.strokeStyle = 'rgba(190,210,255,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 1.5, p.y - p.len); ctx.stroke();
+        if (p.y > h - Math.random() * 30) { splashes.push({ x: p.x, y: p.y, r: 1, a: .7 }); parts[i] = make(false); }
+      }
+      else if (type === 'stars') {
+        p.x += p.vx; p.y += p.vy;
+        const g = ctx.createLinearGradient(p.x, p.y, p.x - p.vx * p.len / 5, p.y - p.vy * p.len / 5);
+        g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.strokeStyle = g; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * p.len / 5, p.y - p.vy * p.len / 5); ctx.stroke();
+        if (p.y > h * (.5 + Math.random() * .5) || p.x < 0) { for (let k = 0; k < 12; k++) splashes.push({ x: p.x, y: p.y, vx: Math.random()*4-2, vy: Math.random()*4-2, a: 1, spark: 1 }); parts[i] = make(false); parts[i].x = Math.random()*w*1.2; }
+      }
+      else if (type === 'fireflies') {
+        p.ph += .05;
+        if (mouse && performance.now() - mouse.t > 250) { p.vx += (mouse.x - p.x) * .0008; p.vy += (mouse.y - p.y) * .0008; }
+        p.vx = (p.vx + (Math.random() - .5) * .1) * .97; p.vy = (p.vy + (Math.random() - .5) * .1) * .97; p.x += p.vx; p.y += p.vy;
+        if (p.x < 0) p.x = w; if (p.x > w) p.x = 0; if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
+        const a = .5 + Math.sin(p.ph) * .5; const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 8);
+        g.addColorStop(0, `rgba(230,255,140,${a})`); g.addColorStop(1, 'rgba(230,255,140,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, 6.28); ctx.fill();
+      }
+      if (type !== 'fireflies' && type !== 'stars' && (p.y > h + 10 || p.x > w + 20 || p.x < -20)) parts[i] = make(false);
+    });
+    for (let i = splashes.length - 1; i >= 0; i--) {
+      const s = splashes[i];
+      if (s.spark) { s.x += s.vx; s.y += s.vy; s.a -= .03; ctx.fillStyle = `rgba(255,220,180,${s.a})`; ctx.fillRect(s.x, s.y, 2, 2); }
+      else { s.r += .6; s.a -= .05; ctx.strokeStyle = `rgba(200,220,255,${s.a})`; ctx.beginPath(); ctx.ellipse(s.x, s.y, s.r, s.r * .35, 0, 0, 6.28); ctx.stroke(); }
+      if (s.a <= 0) splashes.splice(i, 1);
+    }
+    if (active) requestAnimationFrame(loop);
+  }
+}
+
+/* ===== Reels carousel ===== */
+const reels = [
+  ['hero-night', "POV: it's snow time in your Mac", 'snow'],
+  ['winter', 'resize a window, the snow falls off', 'snow'],
+  ['christmas', 'POV: You have snow in your Mac', 'snow'],
+  ['autumn', 'Yeti destroying unattended snowmen', 'leaves'],
+  ['lake', "It's snowing on my Mac", 'snow'],
+  ['stars', 'make a wish on your desktop', 'stars'],
+  ['rain', 'rainy day study vibes', 'rain'],
+  ['sakura', 'petals resting on my windows', 'sakura'],
+];
+$('#track').innerHTML = reels.map(([img, cap, fx]) => `
+  <div class="reel"><img src="./img/${img}.png" alt="" loading="lazy"><canvas data-fx="${fx}" aria-hidden="true"></canvas>
+  <span class="cap">${cap}</span>
+  <span class="mute" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg></span></div>`).join('');
+$('#prev').onclick = () => $('#track').scrollBy({ left: -500, behavior: 'smooth' });
+$('#next').onclick = () => $('#track').scrollBy({ left: 500, behavior: 'smooth' });
+
+/* ===== Weather grid ===== */
+const weather = [
+  ['Snow.', 'Piles up on your windows.', 'Settles on window tops and the Dock. Drag a window and it slides off.', 'hero-night', 'snow'],
+  ['Leaves.', 'Sweep them with your pointer.', 'Autumn leaves pile up and scatter as you brush past.', 'autumn', 'leaves'],
+  ['Starfall.', 'Shooting stars that burst.', 'Meteors streak across and break into sparks on your windows.', 'stars', 'stars'],
+  ['Rain.', 'Splashes where it lands.', 'Drops splash on your windows, with lightning now and then.', 'rain', 'rain'],
+  ['Sakura.', 'Petals that stay a while.', 'Cherry blossom drifts down and rests on your windows.', 'sakura', 'sakura'],
+  ['Fireflies.', 'They come to a still pointer.', 'Soft lights drift around and gather where you rest.', 'fireflies', 'fireflies'],
+];
+$('#wgrid').innerHTML = weather.map(([t, s, d, img, fx]) => `
+  <article class="wcard reveal"><h3>${t}<br><span class="g" style="color:var(--muted)">${s}</span></h3><p>${d}</p>
+  <div class="wimg"><img src="./img/${img}.png" alt="${t.replace('.', '')} effect over a painted wallpaper" loading="lazy"><canvas data-fx="${fx}" aria-hidden="true"></canvas></div></article>`).join('');
+
+if (!reduce) document.querySelectorAll('canvas[data-fx]').forEach(c => runFx(c, c.dataset.fx));
+
+/* ===== Wallpapers with time of day ===== */
+const times = {
+  Dawn: 'brightness(.75) saturate(.8) hue-rotate(-12deg)', Sunrise: 'brightness(.95) sepia(.25) saturate(1.2)',
+  Morning: 'brightness(1.05) saturate(.95)', Midday: 'none', 'Golden hour': 'sepia(.4) saturate(1.4) brightness(1.02)',
+  Sunset: 'sepia(.35) saturate(1.6) hue-rotate(-18deg) brightness(.9)', Dusk: 'brightness(.6) saturate(.9) hue-rotate(15deg)',
+  Night: 'brightness(.42) saturate(.8) hue-rotate(25deg)',
+};
+const names = Object.keys(times);
+const wps = [['rain','Rain'],['christmas','Christmas'],['autumn','Autumn'],['winter','Winter'],['fireflies','Fireflies'],['spring','Spring'],['stars','Stars'],['sakura','Sakura'],['lake','Lake']];
+$('#wpgrid').innerHTML = wps.map(([img, n]) => `<figure class="reveal"><div class="im"><img src="./img/${img}.png" alt="${n} wallpaper" loading="lazy"></div><figcaption>${n}</figcaption></figure>`).join('');
+$('#seg').innerHTML = names.map(n => `<button aria-pressed="${n === 'Midday'}">${n}</button>`).join('');
+let cur = names.indexOf('Midday'), paused = false;
+const setTime = i => {
+  cur = i;
+  [...$('#seg').children].forEach((b, j) => b.setAttribute('aria-pressed', j === i));
+  document.querySelectorAll('#wpgrid img').forEach(im => im.style.filter = times[names[i]]);
+};
+$('#seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setTime([...$('#seg').children].indexOf(b)); });
+$('#pause').addEventListener('click', e => {
+  paused = !paused; e.currentTarget.setAttribute('aria-pressed', paused);
+  e.currentTarget.querySelector('span').textContent = paused ? 'Play' : 'Pause';
+  e.currentTarget.querySelector('svg').innerHTML = paused ? '<path d="M7 5l12 7-12 7z" fill="currentColor"/>' : '<path d="M8 5v14M16 5v14"/>';
+});
+if (!reduce) setInterval(() => { if (!paused) setTime((cur + 1) % names.length); }, 3000);
+
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+
+/* ===== FAQ ===== */
+const faqs = [
+  ['What do I get?', "All six effects, the wallpapers, the desktop toys and every update after - free. There is no subscription and no account."],
+  ['What does it run on?', 'Windows 11 today, with macOS support on the way. It needs a DirectX 12 capable GPU on Windows.'],
+  ['Is it free?', 'Yes. Frostfall is free and open source. Every effect and every update is included.'],
+  ['Is it safe?', "Yes. Frostfall is open source and made by Jojin John. It never sees what's in your windows, only where they are. Download it only from github.com/jojin1709/frostfall."],
+  ['How do I install it?', 'Download the latest release from GitHub, unzip it and run Frostfall.exe. It starts in your system tray.'],
+  ['Can I use it on more than one computer?', 'Yes, on as many as you like. It is free, so there is no key to move around.'],
+  ['Will it slow my PC down?', 'No. It draws on the graphics chip, halves the effect on battery power and stops while a full-screen app covers the screen or the screen sleeps.'],
+  ['Do clicks go through the snow?', "Always. The effect sits over your screen but every click goes straight to what's under it."],
+  ['Where are the wallpapers?', 'Wallpapers arrive in a later update. Effects and toys come first.'],
+  ['Can I help or report a bug?', 'Yes - issues and pull requests are welcome at github.com/jojin1709/frostfall.'],
+];
+$('#faqList').innerHTML = faqs.map(([q, a]) => `<details><summary>${esc(q)}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><p>${esc(a)}</p></details>`).join('');
+$('#faqList').addEventListener('toggle', e => { if (e.target.open) document.querySelectorAll('#faqList details').forEach(d => d !== e.target && (d.open = false)); }, true);
+
+/* ===== Typing email ===== */
+(() => {
+  const el = $('#typed'), text = 'jojinn1709@gmail.com'; let i = 0, dir = 1;
+  setInterval(() => { i += dir; if (i > text.length + 8) dir = -1; if (i <= 0) dir = 1; el.textContent = text.slice(0, Math.max(0, Math.min(i, text.length))); }, 140);
+})();
+
+/* ===== Reveal on scroll ===== */
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+document.querySelectorAll('.reveal').forEach((el, i) => { el.style.transitionDelay = (i % 3) * 80 + 'ms'; io.observe(el); });
+</script>
+</body>
+</html>
