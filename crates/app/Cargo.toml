@@ -16,6 +16,7 @@ eula = false
 
 [dependencies]
 anyhow = "1.0.105"
+assets = { path = "../assets" }
 muda = "0.22.3"
 platform = { path = "../platform" }
 png = "0.18.1"

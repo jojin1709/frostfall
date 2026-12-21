@@ -5,25 +5,27 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use muda::{MenuEvent, MenuId};
-use platform::{FullscreenDetector, OverlayHost, WindowTracker};
+use platform::{CursorProvider, FullscreenDetector, OverlayHost, WindowTracker};
 use render::Gpu;
 use sim::{Intensity, RectI, Weather, WindowInfo};
 use winit::application::ApplicationHandler;
-use winit::dpi::PhysicalSize;
+use winit::dpi::{PhysicalPosition, PhysicalSize};
 use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::window::WindowId;
 
 use crate::overlay::{self, OverlayWindow};
 use crate::settings::{IntensitySetting, Settings};
-use crate::toy::ToyManager;
+use crate::toy::{ToyKind, ToyManager};
 use crate::tray::TrayMenu;
 
 /// Actions triggered from the tray menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TrayAction {
     ToggleEffect(Weather),
+    ToggleLightning,
     SetIntensity(Intensity),
+    SpawnToy(ToyKind),
     SetFpsCap(u32),
     TogglePause,
     Quit,
@@ -59,6 +61,7 @@ pub struct FrostfallApp {
     host: Box<dyn OverlayHost>,
     detector: Box<dyn FullscreenDetector>,
     tracker: Box<dyn WindowTracker>,
+    cursor: Box<dyn CursorProvider>,
     overlays: Vec<OverlayWindow>,
     toys: Option<ToyManager>,
     tray: Option<TrayMenu>,
@@ -79,7 +82,24 @@ pub struct FrostfallApp {
 
 impl FrostfallApp {
     pub fn new(opts: AppOptions, proxy: EventLoopProxy<UserEvent>) -> Self {
-        let settings = Settings::load();
+        let mut settings = Settings::load();
+        if platform::reduce_motion() {
+            settings.intensity = IntensitySetting::Low;
+            settings.lightning = false;
+        }
+        if let Some(dir) = &settings.pack_dir {
+            match assets::load_pack(dir) {
+                Ok(pack) => tracing::info!(
+                    name = %pack.manifest.pack.name,
+                    sprites = pack.manifest.sprites.len(),
+                    "validated custom pack"
+                ),
+                Err(err) => tracing::warn!(
+                    path = %dir.display(),
+                    "invalid pack, falling back to procedural atlas: {err}"
+                ),
+            }
+        }
         Self {
             opts,
             proxy,
@@ -87,6 +107,7 @@ impl FrostfallApp {
             host: platform::overlay_host(),
             detector: platform::fullscreen_detector(),
             tracker: platform::window_tracker(),
+            cursor: platform::cursor_provider(),
             overlays: Vec::new(),
             toys: None,
             tray: None,
@@ -156,6 +177,24 @@ impl FrostfallApp {
                 self.settings.effects.set(weather, enabled);
                 for overlay in &mut self.overlays {
                     overlay.set_effect(weather, enabled);
+                }
+            }
+            TrayAction::ToggleLightning => {
+                self.settings.lightning = !self.settings.lightning;
+                for overlay in &mut self.overlays {
+                    overlay.set_lightning(self.settings.lightning);
+                }
+            }
+            TrayAction::SpawnToy(kind) => {
+                if let (Some(gpu), Some(toys)) = (&self.gpu, &mut self.toys) {
+                    let offset = (toys.len() as i32 % 5) * 28;
+                    let pos = PhysicalPosition::new(
+                        self.screen.width as i32 / 2 - 48 + offset,
+                        self.screen.height as i32 - 220,
+                    );
+                    if let Err(err) = toys.spawn(event_loop, gpu, self.host.as_ref(), kind, pos) {
+                        tracing::warn!("could not spawn toy: {err:#}");
+                    }
                 }
             }
             TrayAction::SetIntensity(intensity) => {
@@ -314,6 +353,12 @@ impl ApplicationHandler<UserEvent> for FrostfallApp {
         // Window snapshot at 10 Hz; the tracker debounces internally.
         if now >= self.next_track {
             self.poll_windows();
+            if self.settings.effects.fireflies {
+                let pos = self.cursor.cursor_pos();
+                for overlay in &mut self.overlays {
+                    overlay.set_cursor(pos);
+                }
+            }
             self.next_track = now + Duration::from_millis(100);
         }
 

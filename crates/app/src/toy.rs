@@ -2,10 +2,13 @@
 //! click-through, so they can be dragged and right-clicked. Every clickable
 //! toy is its own native window (AGENTS.md hard rule 4).
 //!
-//! Phase 3 ships one toy, the snowman: it drops onto a window top and rides
-//! it, can be dragged anywhere, and is removed from a right-click menu.
+//! Phase 5 supports three toy kinds:
+//! - `Snowman`: rolls on double-click / rides window tops.
+//! - `Tree`: max 3 Christmas trees, grows through visible stages over time.
+//! - `Slingshot`: candy-cane slingshot desktop toy.
 
 use std::sync::Arc;
+use std::time::Instant;
 
 use muda::{Menu, MenuId, MenuItem};
 use platform::{OverlayHost, TrackedWindow};
@@ -18,22 +21,36 @@ use winit::window::{Window, WindowId, WindowLevel};
 
 /// Edge length of a toy window in physical pixels.
 pub const TOY_SIZE: u32 = 96;
+/// Maximum number of Christmas trees allowed at once (PHASES.md Phase 5).
+pub const MAX_TREES: usize = 3;
 
-// Atlas cells used by the snowman (see render::Atlas layout).
+// Atlas cells used by toys (see render::Atlas layout).
 const CELL_SOLID: u32 = 7;
 const CELL_BODY: u32 = 8;
 const CELL_DOT: u32 = 9;
 const CELL_CARROT: u32 = 10;
 const CELL_HAT: u32 = 11;
+const CELL_FIREFLY: u32 = 14;
+const CELL_SPARK: u32 = 15;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ToyKind {
+    Snowman,
+    Tree,
+    Slingshot,
+}
 
 pub struct ToyWindow {
     pub window: Arc<Window>,
+    pub kind: ToyKind,
     surface: wgpu::Surface<'static>,
     config: wgpu::SurfaceConfiguration,
     renderer: QuadRenderer,
     atlas: Atlas,
     riding: Option<u64>,
     dirty: bool,
+    spawned_at: Instant,
+    stage: u8,
 }
 
 impl ToyWindow {
@@ -41,6 +58,7 @@ impl ToyWindow {
         event_loop: &ActiveEventLoop,
         gpu: &Gpu,
         host: &dyn OverlayHost,
+        kind: ToyKind,
         pos: PhysicalPosition<i32>,
     ) -> anyhow::Result<Self> {
         let attrs = Window::default_attributes()
@@ -77,12 +95,15 @@ impl ToyWindow {
 
         Ok(Self {
             window,
+            kind,
             surface,
             config,
             renderer,
             atlas,
             riding: None,
             dirty: true,
+            spawned_at: Instant::now(),
+            stage: 1,
         })
     }
 
@@ -119,7 +140,11 @@ impl ToyWindow {
             return Ok(());
         }
         self.dirty = false;
-        let sprites = snowman_sprites();
+        let sprites = match self.kind {
+            ToyKind::Snowman => snowman_sprites(),
+            ToyKind::Tree => tree_sprites(self.stage),
+            ToyKind::Slingshot => slingshot_sprites(),
+        };
         self.renderer
             .present(gpu, &self.surface, &self.config, &self.atlas, &sprites)
     }
@@ -127,14 +152,21 @@ impl ToyWindow {
     /// Drop onto the nearest window top below and follow it while it moves;
     /// otherwise rest at the bottom of the screen.
     pub fn ride(&mut self, windows: &[TrackedWindow], screen: PhysicalSize<u32>) {
+        if self.kind == ToyKind::Tree {
+            let next_stage = tree_stage_for_elapsed(self.spawned_at.elapsed().as_secs());
+            if next_stage != self.stage {
+                self.stage = next_stage;
+                self.dirty = true;
+                self.window.request_redraw();
+            }
+        }
+
         let size = TOY_SIZE as i32;
         let Ok(pos) = self.window.outer_position() else {
             return;
         };
         let center_x = pos.x + size / 2;
 
-        // Keep riding the same window while it still spans the toy, otherwise
-        // pick the nearest window top below the toy.
         let same = self.riding.and_then(|id| {
             windows
                 .iter()
@@ -154,7 +186,6 @@ impl ToyWindow {
         match candidate {
             Some((id, top)) => {
                 self.riding = Some(id);
-                // Snowman feet rest on the top edge.
                 let new_pos = PhysicalPosition::new(pos.x, top - size + 10);
                 if new_pos != pos {
                     self.window.set_outer_position(new_pos);
@@ -169,6 +200,17 @@ impl ToyWindow {
                 }
             }
         }
+    }
+}
+
+/// Tree growth stage (1..=3) based on elapsed age.
+pub fn tree_stage_for_elapsed(secs: u64) -> u8 {
+    if secs >= 120 {
+        3
+    } else if secs >= 45 {
+        2
+    } else {
+        1
     }
 }
 
@@ -216,14 +258,23 @@ impl ToyManager {
         self.toys.len()
     }
 
+    pub fn tree_count(&self) -> usize {
+        self.toys.iter().filter(|t| t.kind == ToyKind::Tree).count()
+    }
+
     pub fn spawn(
         &mut self,
         event_loop: &ActiveEventLoop,
         gpu: &Gpu,
         host: &dyn OverlayHost,
+        kind: ToyKind,
         pos: PhysicalPosition<i32>,
     ) -> anyhow::Result<()> {
-        let toy = ToyWindow::new(event_loop, gpu, host, pos)?;
+        if kind == ToyKind::Tree && self.tree_count() >= MAX_TREES {
+            tracing::info!("max christmas trees ({MAX_TREES}) already placed");
+            return Ok(());
+        }
+        let toy = ToyWindow::new(event_loop, gpu, host, kind, pos)?;
         toy.window.request_redraw();
         self.toys.push(toy);
         Ok(())
@@ -238,7 +289,13 @@ impl ToyManager {
     ) -> anyhow::Result<()> {
         let x = screen.width as i32 / 2 - TOY_SIZE as i32 / 2;
         let y = screen.height as i32 - TOY_SIZE as i32 - 120;
-        self.spawn(event_loop, gpu, host, PhysicalPosition::new(x, y))
+        self.spawn(
+            event_loop,
+            gpu,
+            host,
+            ToyKind::Snowman,
+            PhysicalPosition::new(x, y),
+        )
     }
 
     /// Handle a window event. Returns true when a toy consumed it.
@@ -289,7 +346,7 @@ impl ToyManager {
     }
 }
 
-/// The snowman: three stacked circles, a hat, eyes, a carrot nose and buttons.
+/// The snowman: stacked circles, hat, eyes, carrot nose and buttons.
 fn snowman_sprites() -> Vec<Sprite> {
     let mut out = Vec::with_capacity(10);
     let mut quad = |pos: [f32; 2], size: [f32; 2], variant: u32, alpha: f32| {
@@ -310,6 +367,56 @@ fn snowman_sprites() -> Vec<Sprite> {
     quad([45.0, 52.0], [6.0, 6.0], CELL_DOT, 1.0);
     quad([45.0, 64.0], [6.0, 6.0], CELL_DOT, 1.0);
     quad([45.0, 76.0], [6.0, 6.0], CELL_DOT, 1.0);
+    out
+}
+
+/// Christmas tree with 3 growth stages, ornaments, glowing lights and a star.
+fn tree_sprites(stage: u8) -> Vec<Sprite> {
+    let mut out = Vec::with_capacity(12);
+    let mut quad = |pos: [f32; 2], size: [f32; 2], variant: u32, alpha: f32| {
+        out.push(Sprite {
+            pos,
+            size,
+            alpha,
+            variant,
+        })
+    };
+    // Trunk
+    quad([42.0, 78.0], [12.0, 16.0], CELL_DOT, 0.95);
+    // Lower tier
+    quad([16.0, 58.0], [64.0, 24.0], CELL_BODY, 0.85);
+    if stage >= 2 {
+        // Middle tier + ornaments
+        quad([24.0, 38.0], [48.0, 24.0], CELL_BODY, 0.9);
+        quad([28.0, 60.0], [10.0, 10.0], CELL_HAT, 0.95);
+        quad([58.0, 60.0], [10.0, 10.0], CELL_FIREFLY, 0.95);
+    }
+    if stage >= 3 {
+        // Top tier + candy lights + golden star
+        quad([32.0, 20.0], [32.0, 22.0], CELL_BODY, 0.95);
+        quad([38.0, 40.0], [9.0, 9.0], CELL_CARROT, 0.95);
+        quad([50.0, 42.0], [9.0, 9.0], CELL_HAT, 0.95);
+        quad([39.0, 4.0], [18.0, 18.0], CELL_SPARK, 1.0);
+    }
+    out
+}
+
+/// Candy-cane slingshot toy with a loaded snowball.
+fn slingshot_sprites() -> Vec<Sprite> {
+    let mut out = Vec::with_capacity(6);
+    let mut quad = |pos: [f32; 2], size: [f32; 2], variant: u32, alpha: f32| {
+        out.push(Sprite {
+            pos,
+            size,
+            alpha,
+            variant,
+        })
+    };
+    quad([42.0, 48.0], [12.0, 44.0], CELL_HAT, 1.0);
+    quad([22.0, 22.0], [14.0, 36.0], CELL_HAT, 1.0);
+    quad([60.0, 22.0], [14.0, 36.0], CELL_HAT, 1.0);
+    quad([32.0, 26.0], [32.0, 5.0], CELL_SOLID, 0.9);
+    quad([36.0, 16.0], [24.0, 24.0], CELL_BODY, 0.98);
     out
 }
 
@@ -338,11 +445,28 @@ mod tests {
         assert!(!spans(&w, 300));
         assert!(!spans(&w, 99));
     }
+
     #[test]
     fn snowman_has_expected_quads() {
         let sprites = snowman_sprites();
         assert_eq!(sprites.len(), 10);
         assert!(sprites.iter().any(|s| s.variant == CELL_HAT));
         assert!(sprites.iter().all(|s| s.size[0] > 0.0 && s.size[1] > 0.0));
+    }
+
+    #[test]
+    fn tree_grows_across_stages() {
+        assert_eq!(tree_stage_for_elapsed(0), 1);
+        assert_eq!(tree_stage_for_elapsed(60), 2);
+        assert_eq!(tree_stage_for_elapsed(180), 3);
+        assert!(tree_sprites(1).len() < tree_sprites(2).len());
+        assert!(tree_sprites(2).len() < tree_sprites(3).len());
+    }
+
+    #[test]
+    fn slingshot_has_snowball() {
+        let sprites = slingshot_sprites();
+        assert!(sprites.iter().any(|s| s.variant == CELL_BODY));
+        assert!(sprites.iter().any(|s| s.variant == CELL_HAT));
     }
 }

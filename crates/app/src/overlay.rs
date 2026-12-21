@@ -149,6 +149,8 @@ impl OverlayWindow {
             scene.set_enabled(weather, settings.effects.enabled(weather));
         }
         scene.set_intensity(settings.intensity.into());
+        scene.set_reduce_motion(platform::reduce_motion());
+        scene.set_lightning(settings.lightning);
 
         tracing::info!(
             name = %rect.name,
@@ -195,6 +197,23 @@ impl OverlayWindow {
 
     pub fn set_fps_cap(&mut self, fps_cap: u32) {
         self.timestep = FixedTimestep::new(fps_cap.max(1) as f32, 4);
+    }
+
+    pub fn set_lightning(&mut self, enabled: bool) {
+        self.scene.set_lightning(enabled);
+    }
+
+    pub fn set_cursor(&mut self, global_cursor: Option<(i32, i32)>) {
+        let local = global_cursor.and_then(|(gx, gy)| {
+            let lx = gx - self.rect.x;
+            let ly = gy - self.rect.y;
+            if lx >= 0 && ly >= 0 && lx < self.rect.width as i32 && ly < self.rect.height as i32 {
+                Some([lx as f32, ly as f32])
+            } else {
+                None
+            }
+        });
+        self.scene.set_cursor(local);
     }
 
     pub fn particle_count(&self) -> usize {

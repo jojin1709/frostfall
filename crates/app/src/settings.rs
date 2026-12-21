@@ -44,6 +44,9 @@ pub struct Effects {
     pub snow: bool,
     pub sakura: bool,
     pub rain: bool,
+    pub leaves: bool,
+    pub starfall: bool,
+    pub fireflies: bool,
 }
 
 impl Default for Effects {
@@ -52,13 +55,16 @@ impl Default for Effects {
             snow: true,
             sakura: false,
             rain: false,
+            leaves: false,
+            starfall: false,
+            fireflies: false,
         }
     }
 }
 
 impl Effects {
     pub fn any(&self) -> bool {
-        self.snow || self.sakura || self.rain
+        self.snow || self.sakura || self.rain || self.leaves || self.starfall || self.fireflies
     }
 
     pub fn enabled(&self, weather: sim::Weather) -> bool {
@@ -66,6 +72,9 @@ impl Effects {
             sim::Weather::Snow => self.snow,
             sim::Weather::Sakura => self.sakura,
             sim::Weather::Rain => self.rain,
+            sim::Weather::Leaves => self.leaves,
+            sim::Weather::Starfall => self.starfall,
+            sim::Weather::Fireflies => self.fireflies,
         }
     }
 
@@ -74,6 +83,9 @@ impl Effects {
             sim::Weather::Snow => self.snow = enabled,
             sim::Weather::Sakura => self.sakura = enabled,
             sim::Weather::Rain => self.rain = enabled,
+            sim::Weather::Leaves => self.leaves = enabled,
+            sim::Weather::Starfall => self.starfall = enabled,
+            sim::Weather::Fireflies => self.fireflies = enabled,
         }
     }
 }
@@ -85,6 +97,8 @@ pub struct Settings {
     pub intensity: IntensitySetting,
     pub fps_cap: u32,
     pub pause_on_fullscreen: bool,
+    pub lightning: bool,
+    pub pack_dir: Option<PathBuf>,
 }
 
 impl Default for Settings {
@@ -94,6 +108,8 @@ impl Default for Settings {
             intensity: IntensitySetting::default(),
             fps_cap: 30,
             pause_on_fullscreen: true,
+            lightning: false,
+            pack_dir: None,
         }
     }
 }
@@ -166,10 +182,15 @@ mod tests {
                 snow: true,
                 sakura: true,
                 rain: false,
+                leaves: true,
+                starfall: false,
+                fireflies: true,
             },
             intensity: IntensitySetting::High,
             fps_cap: 60,
             pause_on_fullscreen: false,
+            lightning: true,
+            pack_dir: Some(PathBuf::from("packs/winter")),
         };
         let text = toml::to_string_pretty(&s).unwrap();
         let back: Settings = toml::from_str(&text).unwrap();

@@ -1,11 +1,11 @@
-//! System tray icon + menu. The tray is the primary UI (AGENTS.md), so the
-//! menu is the single source of runtime control in v0.1.
+//! System tray icon + menu. The tray is the primary UI (AGENTS.md).
 
 use muda::{CheckMenuItem, Menu, MenuId, MenuItem, PredefinedMenuItem, Submenu};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
 use crate::app::TrayAction;
 use crate::settings::Settings;
+use crate::toy::ToyKind;
 use sim::{Intensity, Weather};
 
 /// 32x32 RGBA app icon (the Frostfall snowman), generated from the master art.
@@ -16,9 +16,8 @@ const ICON_SIZE: u32 = 32;
 pub struct TrayMenu {
     _icon: TrayIcon,
     actions: Vec<(MenuId, TrayAction)>,
-    snow: CheckMenuItem,
-    sakura: CheckMenuItem,
-    rain: CheckMenuItem,
+    effect_items: [(Weather, CheckMenuItem); Weather::COUNT],
+    lightning: CheckMenuItem,
     low: CheckMenuItem,
     medium: CheckMenuItem,
     high: CheckMenuItem,
@@ -35,9 +34,18 @@ impl TrayMenu {
         let snow = CheckMenuItem::new("Snow", true, settings.effects.snow, None);
         let sakura = CheckMenuItem::new("Sakura", true, settings.effects.sakura, None);
         let rain = CheckMenuItem::new("Rain", true, settings.effects.rain, None);
+        let leaves = CheckMenuItem::new("Autumn Leaves", true, settings.effects.leaves, None);
+        let starfall = CheckMenuItem::new("Starfall", true, settings.effects.starfall, None);
+        let fireflies = CheckMenuItem::new("Fireflies", true, settings.effects.fireflies, None);
+        let lightning = CheckMenuItem::new("Rain Lightning", true, settings.lightning, None);
         effects.append(&snow)?;
         effects.append(&sakura)?;
         effects.append(&rain)?;
+        effects.append(&leaves)?;
+        effects.append(&starfall)?;
+        effects.append(&fireflies)?;
+        effects.append(&PredefinedMenuItem::separator())?;
+        effects.append(&lightning)?;
 
         let intensity = Submenu::new("Intensity", true);
         let current_intensity: Intensity = settings.intensity.into();
@@ -48,6 +56,14 @@ impl TrayMenu {
         intensity.append(&low)?;
         intensity.append(&medium)?;
         intensity.append(&high)?;
+
+        let toys = Submenu::new("Toys", true);
+        let add_snowman = MenuItem::new("Add Snowman", true, None);
+        let add_tree = MenuItem::new("Add Christmas Tree", true, None);
+        let add_slingshot = MenuItem::new("Add Slingshot", true, None);
+        toys.append(&add_snowman)?;
+        toys.append(&add_tree)?;
+        toys.append(&add_slingshot)?;
 
         let fps = Submenu::new("Frame rate", true);
         let fps30 = CheckMenuItem::new("30 FPS", true, settings.fps_cap == 30, None);
@@ -60,6 +76,7 @@ impl TrayMenu {
 
         menu.append(&effects)?;
         menu.append(&intensity)?;
+        menu.append(&toys)?;
         menu.append(&fps)?;
         menu.append(&pause)?;
         menu.append(&PredefinedMenuItem::separator())?;
@@ -72,19 +89,41 @@ impl TrayMenu {
             .with_tooltip("Frostfall")
             .build()?;
 
-        let actions: Vec<(muda::MenuId, TrayAction)> = vec![
+        let actions: Vec<(MenuId, TrayAction)> = vec![
             (snow.id().clone(), TrayAction::ToggleEffect(Weather::Snow)),
             (
                 sakura.id().clone(),
                 TrayAction::ToggleEffect(Weather::Sakura),
             ),
             (rain.id().clone(), TrayAction::ToggleEffect(Weather::Rain)),
+            (
+                leaves.id().clone(),
+                TrayAction::ToggleEffect(Weather::Leaves),
+            ),
+            (
+                starfall.id().clone(),
+                TrayAction::ToggleEffect(Weather::Starfall),
+            ),
+            (
+                fireflies.id().clone(),
+                TrayAction::ToggleEffect(Weather::Fireflies),
+            ),
+            (lightning.id().clone(), TrayAction::ToggleLightning),
             (low.id().clone(), TrayAction::SetIntensity(Intensity::Low)),
             (
                 medium.id().clone(),
                 TrayAction::SetIntensity(Intensity::Medium),
             ),
             (high.id().clone(), TrayAction::SetIntensity(Intensity::High)),
+            (
+                add_snowman.id().clone(),
+                TrayAction::SpawnToy(ToyKind::Snowman),
+            ),
+            (add_tree.id().clone(), TrayAction::SpawnToy(ToyKind::Tree)),
+            (
+                add_slingshot.id().clone(),
+                TrayAction::SpawnToy(ToyKind::Slingshot),
+            ),
             (fps30.id().clone(), TrayAction::SetFpsCap(30)),
             (fps60.id().clone(), TrayAction::SetFpsCap(60)),
             (pause.id().clone(), TrayAction::TogglePause),
@@ -94,9 +133,15 @@ impl TrayMenu {
         Ok(Self {
             _icon: tray,
             actions,
-            snow,
-            sakura,
-            rain,
+            effect_items: [
+                (Weather::Snow, snow),
+                (Weather::Sakura, sakura),
+                (Weather::Rain, rain),
+                (Weather::Leaves, leaves),
+                (Weather::Starfall, starfall),
+                (Weather::Fireflies, fireflies),
+            ],
+            lightning,
             low,
             medium,
             high,
@@ -116,9 +161,10 @@ impl TrayMenu {
 
     /// Re-sync every check mark with the current state.
     pub fn sync(&self, settings: &Settings, paused: bool) {
-        self.snow.set_checked(settings.effects.snow);
-        self.sakura.set_checked(settings.effects.sakura);
-        self.rain.set_checked(settings.effects.rain);
+        for (weather, item) in &self.effect_items {
+            item.set_checked(settings.effects.enabled(*weather));
+        }
+        self.lightning.set_checked(settings.lightning);
         let intensity: Intensity = settings.intensity.into();
         self.low.set_checked(intensity == Intensity::Low);
         self.medium.set_checked(intensity == Intensity::Medium);

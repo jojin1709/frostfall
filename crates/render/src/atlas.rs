@@ -42,6 +42,11 @@ impl Atlas {
         draw_soft_circle(&mut pixels, 9, [24, 24, 28], 0.5);
         draw_carrot(&mut pixels, 10);
         draw_rounded(&mut pixels, 11, [184, 32, 46]);
+        // Phase 5 weather cells: 12 leaf, 13 star, 14 firefly, 15 spark.
+        draw_petal(&mut pixels, 12, [230, 120, 42]);
+        draw_rain(&mut pixels, 13);
+        draw_soft_circle(&mut pixels, 14, [238, 255, 145], 0.25);
+        draw_soft_circle(&mut pixels, 15, [255, 224, 150], 0.35);
         Self { pixels, size: SIZE }
     }
 
