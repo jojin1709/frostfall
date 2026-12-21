@@ -14,6 +14,9 @@ Intel Iris Xe (chosen, low-power) + NVIDIA RTX 3050, DX12.
 - [x] Overlay background is really transparent: screen capture diff with the
       overlay running changed only 2.5-13.8% of pixels (snow quads); an opaque
       overlay would change ~100%. Measured on the release binary: 8.92%.
+      (The live diff is INCONCLUSIVE whenever another window's content changes
+      between the two captures - e.g. a scrolled terminal - so it is run when
+      the desktop is quiet.)
 - [x] `--screenshot-test` renders one frame offscreen; the PNG has a fully
       transparent background (>90% of pixels alpha==0), visible particles, and
       only premultiplied pixels (rgb <= alpha). Release: 4528 visible px,
