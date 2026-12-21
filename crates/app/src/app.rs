@@ -20,7 +20,7 @@ use crate::settings_ui::SettingsWindow;
 use crate::toy::{ToyKind, ToyManager};
 use crate::tray::TrayMenu;
 
-/// Actions triggered from the tray menu or settings panel.
+/// Actions triggered from the tray menu or settings studio.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TrayAction {
     OpenSettings,
@@ -28,6 +28,8 @@ pub enum TrayAction {
     ToggleLightning,
     SetIntensity(Intensity),
     SpawnToy(ToyKind),
+    ClearToys,
+    ApplyWallpaper(usize),
     SetFpsCap(u32),
     TogglePause,
     Quit,
@@ -220,6 +222,22 @@ impl FrostfallApp {
                     }
                 }
             }
+            TrayAction::ClearToys => {
+                if let Some(toys) = &mut self.toys {
+                    toys.clear_all();
+                }
+            }
+            TrayAction::ApplyWallpaper(idx) => {
+                match crate::settings_ui::generate_wallpaper_png(idx) {
+                    Ok(path) => {
+                        let setter = platform::wallpaper_setter();
+                        if let Err(err) = setter.set_wallpaper(&path) {
+                            tracing::warn!("could not apply wallpaper: {err}");
+                        }
+                    }
+                    Err(err) => tracing::warn!("could not generate wallpaper: {err:#}"),
+                }
+            }
             TrayAction::SetIntensity(intensity) => {
                 self.settings.intensity = IntensitySetting::from(intensity);
                 for overlay in &mut self.overlays {
@@ -323,8 +341,9 @@ impl ApplicationHandler<UserEvent> for FrostfallApp {
                 return;
             }
             if matches!(event, WindowEvent::RedrawRequested) {
+                let toy_count = self.toys.as_ref().map(|t| t.len()).unwrap_or(0);
                 if let Some(win) = &mut self.settings_win {
-                    if let Err(err) = win.render(gpu, &self.settings, paused) {
+                    if let Err(err) = win.render(gpu, &self.settings, paused, toy_count) {
                         tracing::warn!("settings render failed: {err:#}");
                     }
                 }

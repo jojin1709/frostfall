@@ -57,13 +57,23 @@ impl TrayMenu {
         intensity.append(&medium)?;
         intensity.append(&high)?;
 
-        let toys = Submenu::new("Toys", true);
+        let toys = Submenu::new("Pets & Toys", true);
+        let add_cat = MenuItem::new("Add Cat Pet", true, None);
+        let add_penguin = MenuItem::new("Add Penguin Pet", true, None);
+        let add_bunny = MenuItem::new("Add Bunny Pet", true, None);
         let add_snowman = MenuItem::new("Add Snowman", true, None);
         let add_tree = MenuItem::new("Add Christmas Tree", true, None);
         let add_slingshot = MenuItem::new("Add Slingshot", true, None);
+        let clear_toys = MenuItem::new("Clear All", true, None);
+        toys.append(&add_cat)?;
+        toys.append(&add_penguin)?;
+        toys.append(&add_bunny)?;
+        toys.append(&PredefinedMenuItem::separator())?;
         toys.append(&add_snowman)?;
         toys.append(&add_tree)?;
         toys.append(&add_slingshot)?;
+        toys.append(&PredefinedMenuItem::separator())?;
+        toys.append(&clear_toys)?;
 
         let fps = Submenu::new("Frame rate", true);
         let fps30 = CheckMenuItem::new("30 FPS", true, settings.fps_cap == 30, None);
@@ -119,6 +129,12 @@ impl TrayMenu {
                 TrayAction::SetIntensity(Intensity::Medium),
             ),
             (high.id().clone(), TrayAction::SetIntensity(Intensity::High)),
+            (add_cat.id().clone(), TrayAction::SpawnToy(ToyKind::Cat)),
+            (
+                add_penguin.id().clone(),
+                TrayAction::SpawnToy(ToyKind::Penguin),
+            ),
+            (add_bunny.id().clone(), TrayAction::SpawnToy(ToyKind::Bunny)),
             (
                 add_snowman.id().clone(),
                 TrayAction::SpawnToy(ToyKind::Snowman),
@@ -128,6 +144,7 @@ impl TrayMenu {
                 add_slingshot.id().clone(),
                 TrayAction::SpawnToy(ToyKind::Slingshot),
             ),
+            (clear_toys.id().clone(), TrayAction::ClearToys),
             (fps30.id().clone(), TrayAction::SetFpsCap(30)),
             (fps60.id().clone(), TrayAction::SetFpsCap(60)),
             (pause.id().clone(), TrayAction::TogglePause),
