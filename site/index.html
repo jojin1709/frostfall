@@ -356,10 +356,17 @@
       </button>
       <a href="#pricing" class="btn-dl">Download</a>
       <div class="lang-wrap">
-        <button class="lang" id="langBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu" aria-label="Language: English"><span class="flag" aria-hidden="true"></span>EN
+        <button class="lang" id="langBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu" aria-label="Language: English"><span class="lang-flag" id="langFlag" aria-hidden="true">🇺🇸</span><span id="langCode">EN</span>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         <div class="lang-menu" id="langMenu" role="menu" hidden>
-          <button role="menuitem" aria-current="true" data-lang="en">English</button>
+          <button role="menuitem" aria-current="true" data-lang="en">🇺🇸 English</button>
+          <button role="menuitem" data-lang="es">🇪🇸 Español</button>
+          <button role="menuitem" data-lang="fr">🇫🇷 Français</button>
+          <button role="menuitem" data-lang="de">🇩🇪 Deutsch</button>
+          <button role="menuitem" data-lang="pt">🇧🇷 Português</button>
+          <button role="menuitem" data-lang="hi">🇮🇳 हिन्दी</button>
+          <button role="menuitem" data-lang="ja">🇯🇵 日本語</button>
+          <button role="menuitem" data-lang="zh">🇨🇳 中文</button>
         </div>
       </div>
       <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="links">
@@ -850,19 +857,228 @@ $('#faqList').addEventListener('toggle', e => { if (e.target.open) document.quer
   setInterval(update, 1000);
 })();
 
-/* ===== Language menu ===== */
+/* ===== Language menu (8 languages, saved locally) ===== */
 (() => {
+  const I18N = {
+    en: {
+      flag: '🇺🇸', code: 'EN', dir: 'ltr',
+      nav: ['Effects', 'Wallpapers', 'Pricing', 'FAQ', 'GitHub', 'LinkedIn'],
+      dl: 'Download',
+      lead: 'Snow on every window, snowmen on your desktop, Santa riding by, a little train that delivers gifts to your friends, and a Yeti who wants your snowman.',
+      once: 'Free and open source. Windows 11, macOS on the way.',
+      dlFor: 'Download for',
+      watch: 'Watch it snow',
+      secFx: 'Fling a window.', secFxSub: 'The snow flies off.',
+      secFxP: 'Recorded on a real Mac. Snow piles up on your windows, and when you drag one, it slides right off.',
+      secW: 'Six kinds of weather.', secWSub: 'Pick one, switch any time.',
+      secWp: '9 wallpapers that match.', secWpSub: 'Set in one click, on every screen.',
+      secSt: 'Up in a minute.', secStSub: 'Three steps, no setup.',
+      secPr: 'Free.', secPrSub: 'Forever.',
+      secPrP: 'Every effect, every update. No subscription, no account.',
+      badge: 'Free forever', dlFree: 'Download free',
+      faqH: 'A few things', faqHSub: 'worth knowing.',
+      audioOff: 'Audio', audioOn: 'Playing',
+    },
+    es: {
+      flag: '🇪🇸', code: 'ES',
+      nav: ['Efectos', 'Fondos', 'Precio', 'FAQ', 'GitHub', 'LinkedIn'],
+      dl: 'Descargar',
+      lead: 'Nieve en cada ventana, muñecos de nieve en tu escritorio, un tren que lleva regalos a tus amigos y efectos acogedores todo el año.',
+      once: 'Gratis y de código abierto. Windows 11 y macOS.',
+      dlFor: 'Descargar para',
+      watch: 'Ver nevar',
+      secFx: 'Mueve una ventana.', secFxSub: 'La nieve sale volando.',
+      secFxP: 'La nieve se acumula sobre tus ventanas y, cuando mueves una, se desliza suavemente.',
+      secW: 'Seis tipos de clima.', secWSub: 'Elige uno, cambia cuando quieras.',
+      secWp: '9 fondos que combinan.', secWpSub: 'Con un solo clic en cada pantalla.',
+      secSt: 'Listo en un minuto.', secStSub: 'Tres pasos, sin configurar.',
+      secPr: 'Gratis.', secPrSub: 'Para siempre.',
+      secPrP: 'Todos los efectos y actualizaciones. Sin suscripción ni cuenta.',
+      badge: 'Gratis siempre', dlFree: 'Descargar gratis',
+      faqH: 'Algunas cosas', faqHSub: 'útiles de saber.',
+      audioOff: 'Audio', audioOn: 'Sonando',
+    },
+    fr: {
+      flag: '🇫🇷', code: 'FR',
+      nav: ['Effets', 'Fonds', 'Prix', 'FAQ', 'GitHub', 'LinkedIn'],
+      dl: 'Télécharger',
+      lead: 'De la neige sur chaque fenêtre, des bonhommes de neige sur votre bureau, un petit train qui livre des cadeaux à vos amis.',
+      once: 'Gratuit et open source. Windows 11 et macOS.',
+      dlFor: 'Télécharger pour',
+      watch: 'Voir neiger',
+      secFx: 'Déplacez une fenêtre.', secFxSub: 'La neige s’envole.',
+      secFxP: 'La neige s’accumule sur vos fenêtres et glisse dès que vous en déplacez une.',
+      secW: 'Six types de météo.', secWSub: 'Choisissez et changez à tout moment.',
+      secWp: '9 fonds assortis.', secWpSub: 'En un clic sur chaque écran.',
+      secSt: 'Prêt en une minute.', secStSub: 'Trois étapes, zéro config.',
+      secPr: 'Gratuit.', secPrSub: 'Pour toujours.',
+      secPrP: 'Tous les effets et mises à jour. Sans abonnement ni compte.',
+      badge: 'Gratuit à vie', dlFree: 'Télécharger',
+      faqH: 'Quelques infos', faqHSub: 'utiles à savoir.',
+      audioOff: 'Audio', audioOn: 'Lecture',
+    },
+    de: {
+      flag: '🇩🇪', code: 'DE',
+      nav: ['Effekte', 'Wallpaper', 'Preis', 'FAQ', 'GitHub', 'LinkedIn'],
+      dl: 'Download',
+      lead: 'Schnee auf jedem Fenster, Schneemänner auf dem Desktop und gemütliche Effekte für Windows 11 und macOS.',
+      once: 'Kostenlos & Open Source. Windows 11 und macOS.',
+      dlFor: 'Download für',
+      watch: 'Schneien lassen',
+      secFx: 'Fenster bewegen.', secFxSub: 'Der Schnee fliegt ab.',
+      secFxP: 'Schnee sammelt sich auf deinen Fenstern und rutscht beim Verschieben direkt herunter.',
+      secW: 'Sechs Wetterarten.', secWSub: 'Wähle eine, wechsle jederzeit.',
+      secWp: '9 passende Wallpaper.', secWpSub: 'Mit einem Klick auf jedem Bildschirm.',
+      secSt: 'In einer Minute bereit.', secStSub: 'Drei Schritte, kein Setup.',
+      secPr: 'Kostenlos.', secPrSub: 'Für immer.',
+      secPrP: 'Alle Effekte, alle Updates. Kein Abo, kein Konto.',
+      badge: 'Für immer frei', dlFree: 'Kostenlos laden',
+      faqH: 'Ein paar Dinge,', faqHSub: 'gut zu wissen.',
+      audioOff: 'Audio', audioOn: 'Läuft',
+    },
+    pt: {
+      flag: '🇧🇷', code: 'PT',
+      nav: ['Efeitos', 'Wallpapers', 'Preço', 'FAQ', 'GitHub', 'LinkedIn'],
+      dl: 'Baixar',
+      lead: 'Neve em cada janela, bonecos de neve na área de trabalho e efeitos acolhedores para Windows 11 e macOS.',
+      once: 'Grátis e código aberto. Windows 11 e macOS.',
+      dlFor: 'Baixar para',
+      watch: 'Ver nevar',
+      secFx: 'Arraste uma janela.', secFxSub: 'A neve voa.',
+      secFxP: 'A neve se acumula nas janelas e desliza quando você move qualquer uma.',
+      secW: 'Seis tipos de clima.', secWSub: 'Escolha um, troque quando quiser.',
+      secWp: '9 papéis de parede.', secWpSub: 'Em um clique em todas as telas.',
+      secSt: 'Pronto em um minuto.', secStSub: 'Três passos, sem configuração.',
+      secPr: 'Grátis.', secPrSub: 'Para sempre.',
+      secPrP: 'Todos os efeitos e atualizações. Sem assinatura nem conta.',
+      badge: 'Grátis sempre', dlFree: 'Baixar grátis',
+      faqH: 'Algumas coisas', faqHSub: 'boas de saber.',
+      audioOff: 'Áudio', audioOn: 'Tocando',
+    },
+    hi: {
+      flag: '🇮🇳', code: 'HI',
+      nav: ['इफ़ेक्ट्स', 'वॉलपेपर', 'कीमत', 'FAQ', 'GitHub', 'LinkedIn'],
+      dl: 'डाउनलोड',
+      lead: 'हर विंडो पर बर्फ़, आपके डेस्कटॉप पर स्नोमैन और दोस्तों के लिए प्यारे सीज़नल इफ़ेक्ट्स — बिल्कुल मुफ़्त।',
+      once: 'मुफ़्त और ओपन सोर्स। Windows 11 और macOS।',
+      dlFor: 'डाउनलोड करें',
+      watch: 'बर्फ़ गिरते देखें',
+      secFx: 'विंडो हिलाएँ।', secFxSub: 'बर्फ़ फिसलकर गिर जाएगी।',
+      secFxP: 'बर्फ़ आपकी विंडो के ऊपर जमती है और ड्रैग करते ही फिसल जाती है।',
+      secW: 'छह मौसम इफ़ेक्ट्स।', secWSub: 'जब चाहें बदलें।',
+      secWp: '9 मैचिंग वॉलपेपर।', secWpSub: 'एक क्लिक में हर स्क्रीन पर।',
+      secSt: 'एक मिनट में तैयार।', secStSub: 'तीन आसान कदम।',
+      secPr: 'मुफ़्त।', secPrSub: 'हमेशा के लिए।',
+      secPrP: 'हर इफ़ेक्ट और हर अपडेट। कोई सब्सक्रिप्शन या अकाउंट नहीं।',
+      badge: 'हमेशा मुफ़्त', dlFree: 'मुफ़्त डाउनलोड',
+      faqH: 'कुछ ज़रूरी', faqHSub: 'बातें।',
+      audioOff: 'ऑडियो', audioOn: 'चल रहा है',
+    },
+    ja: {
+      flag: '🇯🇵', code: 'JA',
+      nav: ['エフェクト', '壁紙', '価格', 'FAQ', 'GitHub', 'LinkedIn'],
+      dl: 'ダウンロード',
+      lead: 'すべてのウィンドウに雪が降り、デスクトップに雪だるまが登場。軽量で美しい無料オーバーレイ。',
+      once: '無料・オープンソース。Windows 11 と macOS 対応。',
+      dlFor: 'ダウンロード',
+      watch: '雪を見る',
+      secFx: 'ウィンドウを動かそう。', secFxSub: '雪が滑り落ちます。',
+      secFxP: 'ウィンドウの上に雪が積もり、ドラッグすると自然に落ちます。',
+      secW: '6つの天気エフェクト。', secWSub: 'いつでも自由に切り替え。',
+      secWp: '9枚の壁紙セット。', secWpSub: 'ワンクリックで全画面に。',
+      secSt: '1分でスタート。', secStSub: '3ステップ、設定不要。',
+      secPr: '無料。', secPrSub: 'ずっと無料。',
+      secPrP: 'すべての機能とアップデートが無料。登録も不要です。',
+      badge: 'ずっと無料', dlFree: '無料でダウンロード',
+      faqH: '知っておきたい', faqHSub: 'よくある質問。',
+      audioOff: '音声', audioOn: '再生中',
+    },
+    zh: {
+      flag: '🇨🇳', code: 'ZH',
+      nav: ['特效', '壁纸', '价格', 'FAQ', 'GitHub', 'LinkedIn'],
+      dl: '下载',
+      lead: '让每一扇窗口都飘满雪花，桌面摆满雪人，轻巧纯粹的免费桌面季节特效。',
+      once: '免费开源。支持 Windows 11 与 macOS。',
+      dlFor: '下载',
+      watch: '看下雪',
+      secFx: '拖动窗口。', secFxSub: '雪花会滑落。',
+      secFxP: '雪会堆积在窗口顶部，拖动窗口时自然滑落。',
+      secW: '六种天气特效。', secWSub: '随时自由切换。',
+      secWp: '9张配套壁纸。', secWpSub: '一键应用到所有屏幕。',
+      secSt: '一分钟上手。', secStSub: '三步完成，无需配置。',
+      secPr: '免费。', secPrSub: '永久免费。',
+      secPrP: '包含全部特效与未来更新，无订阅、无需账号。',
+      badge: '永久免费', dlFree: '免费下载',
+      faqH: '常见问题', faqHSub: '快速了解。',
+      audioOff: '音乐', audioOn: '播放中',
+    },
+  };
+
   const btn = $('#langBtn'), menu = $('#langMenu');
   const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+
+  const setH2 = (el, a, b) => { if (el) el.innerHTML = `${a}<br><span class="g">${b}</span>`; };
+
+  const applyLang = code => {
+    const t = I18N[code] || I18N.en;
+    document.documentElement.lang = code;
+    $('#langFlag').textContent = t.flag;
+    $('#langCode').textContent = t.code;
+    btn.setAttribute('aria-label', `Language: ${t.code}`);
+    menu.querySelectorAll('button').forEach(b => {
+      b.setAttribute('aria-current', String(b.dataset.lang === code));
+    });
+    const navLinks = document.querySelectorAll('#links a');
+    t.nav.forEach((label, i) => { if (navLinks[i]) navLinks[i].textContent = label; });
+    const dlBtn = document.querySelector('.btn-dl'); if (dlBtn) dlBtn.textContent = t.dl;
+    const lead = document.querySelector('.hero p.lead'); if (lead) lead.textContent = t.lead;
+    const once = document.querySelector('.hero .once'); if (once) once.textContent = t.once;
+    document.querySelectorAll('.store small').forEach(s => s.textContent = t.dlFor);
+    const watch = $('#watch');
+    if (watch && watch.lastChild) watch.lastChild.textContent = t.watch;
+
+    const fxHead = document.querySelector('#effects .sh h2');
+    setH2(fxHead, t.secFx, t.secFxSub);
+    const fxP = document.querySelector('#effects .sh p'); if (fxP) fxP.textContent = t.secFxP;
+    const allSections = document.querySelectorAll('main > section');
+    // Weather grid section is after #effects
+    const wSection = $('#wgrid')?.closest('section');
+    if (wSection) setH2(wSection.querySelector('h2'), t.secW, t.secWSub);
+    setH2(document.querySelector('#wallpapers h2'), t.secWp, t.secWpSub);
+    const stepsSection = document.querySelector('.steps')?.closest('section');
+    if (stepsSection) setH2(stepsSection.querySelector('h2'), t.secSt, t.secStSub);
+    setH2(document.querySelector('#pricing h2'), t.secPr, t.secPrSub);
+    const prP = document.querySelector('#pricing .sh p'); if (prP) prP.textContent = t.secPrP;
+    const badge = document.querySelector('#pricing .badge'); if (badge) badge.textContent = t.badge;
+    const buy = document.querySelector('#pricing .buy'); if (buy) buy.textContent = t.dlFree;
+    setH2(document.querySelector('#faq h2'), t.faqH, t.faqHSub);
+
+    const aLabel = document.querySelector('#audioBtn .audio-label');
+    if (aLabel) {
+      const isPlaying = $('#audioBtn').getAttribute('aria-pressed') === 'true';
+      aLabel.textContent = isPlaying ? t.audioOn : t.audioOff;
+    }
+    try { localStorage.setItem('frostfall_lang', code); } catch (_) {}
+  };
+
   btn.addEventListener('click', e => {
     e.stopPropagation();
     const open = menu.hidden;
     menu.hidden = !open;
     btn.setAttribute('aria-expanded', String(open));
   });
-  menu.addEventListener('click', close);
+  menu.addEventListener('click', e => {
+    const b = e.target.closest('button[data-lang]');
+    if (b) applyLang(b.dataset.lang);
+    close();
+  });
   document.addEventListener('click', close);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+
+  try {
+    const saved = localStorage.getItem('frostfall_lang');
+    if (saved && I18N[saved] && saved !== 'en') applyLang(saved);
+  } catch (_) {}
 })();
 
 /* ===== Christmas soundtrack (preload="none" so page load stays fast) ===== */
