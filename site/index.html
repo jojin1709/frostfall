@@ -8,7 +8,7 @@
 <meta name="description" content="Snow on every window, snowmen on your desktop, Santa riding by, a little train that delivers gifts to your friends, and a Yeti who wants your snowman.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Playfair+Display:ital,wght@1,700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#fdfbfa; --card:#f5f1ee; --ink:#111113; --muted:#6e6e76; --line:#ebe6e2;
@@ -25,7 +25,7 @@
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
   /* banner */
-  .banner{position:relative;background:var(--red);color:#fff;text-align:center;font-size:13px;font-weight:700;padding:8px 0 10px;display:flex;justify-content:center;align-items:center;gap:10px}
+  .banner{position:relative;background:var(--red);color:#fff;text-align:center;font-family:"JetBrains Mono",monospace;font-size:12.5px;font-weight:600;letter-spacing:.02em;padding:8px 0 10px;display:flex;justify-content:center;align-items:center;gap:10px}
   .banner::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;background:repeating-linear-gradient(-45deg,var(--red) 0 6px,#fff 6px 12px)}
   .flake-ico{width:13px;height:13px}
 
@@ -59,8 +59,8 @@
 
   /* hero */
   .hero{text-align:center;padding:80px 0 56px}
-  h1{font-size:clamp(44px,7vw,74px);font-weight:700;letter-spacing:-.045em;line-height:1.02}
-  .xmas{position:relative;color:var(--red);display:inline-block}
+  h1{font-family:Fraunces,Georgia,serif;font-size:clamp(44px,7vw,76px);font-weight:700;letter-spacing:-.04em;line-height:1.03}
+  .xmas{position:relative;color:var(--red);display:inline-block;font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:700}
   .hat{position:absolute;left:-14px;top:-26px;width:58px;height:46px;transform:rotate(-14deg)}
   .hat .cone{position:absolute;left:8px;top:2px;width:44px;height:34px;background:var(--red);border-radius:26px 30px 4px 4px}
   .hat .brim{position:absolute;left:2px;bottom:2px;width:54px;height:13px;background:#fff;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.2)}
@@ -116,7 +116,7 @@
   /* section heads */
   section{scroll-margin-top:80px}
   .sh{text-align:center;padding:96px 0 40px}
-  h2{font-size:clamp(34px,5vw,50px);font-weight:700;letter-spacing:-.04em;line-height:1.08;text-wrap:balance}
+  h2{font-family:Fraunces,Georgia,serif;font-size:clamp(34px,5vw,52px);font-weight:700;letter-spacing:-.035em;line-height:1.08;text-wrap:balance}
   h2 .g, h3 .g{color:var(--muted)}
   .sh p{max-width:430px;margin:20px auto 0;color:var(--muted);font-size:17px;line-height:1.6;text-wrap:pretty}
 
@@ -143,7 +143,7 @@
   .panel{background:var(--card);border-radius:36px;display:flex;align-items:center;gap:48px;padding:56px;margin-top:96px}
   .panel.rev{flex-direction:row-reverse}
   .panel .txt{flex:1;padding-inline:0 8px}
-  .panel h3{font-size:clamp(32px,4.4vw,48px);font-weight:700;letter-spacing:-.04em;line-height:1.1;text-wrap:balance}
+  .panel h3{font-family:"Space Grotesk",system-ui,sans-serif;font-size:clamp(32px,4.4vw,46px);font-weight:700;letter-spacing:-.035em;line-height:1.1;text-wrap:balance}
   .panel p{color:var(--muted);font-size:17px;line-height:1.65;margin-top:22px;max-width:460px;text-wrap:pretty}
   .panel .media{flex:1;display:flex;justify-content:center}
   .phone{width:320px;aspect-ratio:3/4.4;border-radius:28px;overflow:hidden;position:relative;box-shadow:0 30px 50px -24px rgba(0,0,0,.45)}
@@ -199,7 +199,7 @@
   /* weather */
   .wgrid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
   .wcard{background:var(--card);border-radius:var(--radius);padding:32px 32px 32px;display:flex;flex-direction:column}
-  .wcard h3{font-size:29px;font-weight:600;letter-spacing:-.03em;line-height:1.2}
+  .wcard h3{font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:29px;font-weight:800;letter-spacing:-.03em;line-height:1.2}
   .wcard p{color:var(--muted);font-size:15px;margin-top:12px;min-height:46px}
   .wimg{position:relative;margin-top:28px;border-radius:18px;overflow:hidden;aspect-ratio:16/9.6;cursor:crosshair}
   .wimg img{width:100%;height:100%;object-fit:cover}
@@ -225,7 +225,7 @@
   .num{position:absolute;left:18px;top:18px;width:38px;height:38px;border-radius:50%;background:#fff;border:1px solid var(--line);color:var(--red);font-weight:500;font-size:15px;display:flex;align-items:center;justify-content:center}
   .step img{width:120px;height:120px;object-fit:contain;margin:6px auto 18px;mix-blend-mode:multiply;transition:transform .3s}
   .step:hover img{transform:translateY(-6px) rotate(-3deg)}
-  .step h3{font-size:18px;font-weight:600}
+  .step h3{font-family:"Space Grotesk",system-ui,sans-serif;font-size:19px;font-weight:700}
   .step p{color:var(--muted);font-size:15px;margin-top:8px;line-height:1.6;text-wrap:pretty}
 
   /* reviews */
@@ -250,7 +250,7 @@
   .striped .plan{width:100%;border:0;border-radius:27px}
   .badge{position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;font-size:12.5px;font-weight:700;padding:3px 12px;border-radius:999px}
   .plan h3{font-size:15px;font-weight:600}
-  .price{font-size:62px;font-weight:700;letter-spacing:-.04em;line-height:1.15;margin-top:6px}
+  .price{font-family:Fraunces,Georgia,serif;font-size:66px;font-weight:700;letter-spacing:-.04em;line-height:1.15;margin-top:6px}
   .striped .price{color:var(--red)}
   .plan .note{font-size:14px;font-weight:600}
   .plan ul{list-style:none;display:flex;flex-direction:column;gap:10px;margin:28px auto 30px;width:fit-content;text-align:left;font-size:15px}
@@ -281,7 +281,7 @@
   .soc a:hover{background:#ebe5e0}
   .soc svg{width:17px;height:17px}
   .copy{color:var(--muted);font-size:12.5px;margin-top:24px}
-  .fcol h4{font-size:12px;letter-spacing:.08em;font-weight:500;color:var(--muted);margin-bottom:18px}
+  .fcol h4{font-family:"JetBrains Mono",monospace;font-size:11.5px;letter-spacing:.1em;font-weight:600;color:var(--muted);margin-bottom:18px}
   .fcol ul{list-style:none;display:flex;flex-direction:column;gap:12px;font-size:13.5px;color:#4a4a52}
   .fcol a:hover{color:var(--ink)}
 
@@ -551,13 +551,19 @@
     </div>
     <div class="fcol"><h4>PRODUCT</h4><ul>
       <li><a href="#effects">Snow on Windows 11</a></li><li><a href="#effects">Christmas app for Mac &amp; PC</a></li><li><a href="#effects">Age of Christmas</a></li><li><a href="#wallpapers">Seasonal wallpapers</a></li><li><a href="#pricing">Download Free</a></li><li><a href="https://github.com/jojin1709/frostfall/releases/latest" target="_blank" rel="noopener">Releases</a></li><li><a href="https://github.com/jojin1709/frostfall" target="_blank" rel="noopener">GitHub Repo</a></li></ul></div>
-    <div class="fcol"><h4>CONNECT &amp; HELP</h4><ul>
-      <li><a href="https://www.linkedin.com/in/jojin-john/" target="_blank" rel="noopener">LinkedIn</a></li><li><a href="https://github.com/sponsors/jojin1709" target="_blank" rel="noopener">Sponsor</a></li><li><a href="https://github.com/jojin1709/frostfall/issues" target="_blank" rel="noopener">Report a bug</a></li><li><a href="#faq">FAQ &amp; Help</a></li><li><a href="#top" id="cookieLink">Cookie settings</a></li></ul></div>
+    <div class="fcol"><h4>HELP &amp; LEGAL</h4><ul>
+      <li><a href="./help.html">Help &amp; Install Guide</a></li>
+      <li><a href="./privacy.html">Privacy Policy</a></li>
+      <li><a href="./terms.html">Terms of Use</a></li>
+      <li><a href="./cookies.html">Cookie Policy</a></li>
+      <li><a href="https://www.linkedin.com/in/jojin-john/" target="_blank" rel="noopener">LinkedIn</a></li>
+      <li><a href="https://github.com/sponsors/jojin1709" target="_blank" rel="noopener">Sponsor</a></li>
+      <li><a href="#top" id="cookieLink">Cookie settings</a></li></ul></div>
   </div>
 </footer>
 
 <div class="cookie" id="cookie" role="dialog" aria-label="Cookie notice">
-  <span>A cookie shows us what to improve on this site. This cookie is only for the website.</span>
+  <span>This site uses no tracking cookies. <a href="./cookies.html" style="color:var(--red);font-weight:600;text-decoration:underline">Cookie Policy</a></span>
   <div class="b"><button class="no" data-c>No thanks</button><button class="ok" data-c>OK</button></div>
 </div>
 

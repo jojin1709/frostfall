@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help &amp; Guide — Frostfall</title>
+<link rel="icon" type="image/png" href="./img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#fdfbfa;--card:#f5f1ee;--ink:#111113;--muted:#6e6e76;--line:#ebe6e2;--red:#b8202e;--red-soft:#fbe9ea}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7;-webkit-font-smoothing:antialiased}
+  a{color:var(--red);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{width:min(820px,calc(100% - 40px));margin-inline:auto}
+  header{position:sticky;top:0;background:rgba(253,251,250,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:20}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:64px;width:min(1072px,calc(100% - 40px));margin-inline:auto}
+  .brand{display:flex;align-items:center;gap:10px;font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:18px;color:var(--ink)}
+  .brand img{width:32px;height:32px;border-radius:8px}
+  .back{background:var(--red-soft);color:var(--red);font-weight:600;font-size:14px;padding:8px 16px;border-radius:999px}
+  .back:hover{text-decoration:none;background:#f7d9dc}
+  main{padding:64px 0 88px}
+  .tag{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--red);text-transform:uppercase;letter-spacing:.08em}
+  h1{font-family:Fraunces,Georgia,serif;font-size:clamp(36px,5vw,52px);font-weight:700;letter-spacing:-.03em;line-height:1.1;margin-top:8px}
+  .updated{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--muted);margin:14px 0 36px}
+  .card{background:var(--card);border-radius:24px;padding:32px;margin-bottom:20px}
+  h2{font-family:"Space Grotesk",sans-serif;font-size:21px;font-weight:700;margin-bottom:10px}
+  p{color:#35353c;margin-bottom:12px}
+  p:last-child{margin-bottom:0}
+  ol,ul{padding-left:20px;color:#35353c;display:flex;flex-direction:column;gap:6px}
+  code{font-family:"JetBrains Mono",monospace;font-size:13px;background:#fff;padding:2px 6px;border-radius:6px;border:1px solid var(--line)}
+  footer{border-top:1px solid var(--line);padding:32px 0;text-align:center;color:var(--muted);font-size:13.5px}
+  .flinks{display:flex;gap:20px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+  .flinks a{color:var(--muted);font-weight:500}
+  .flinks a:hover{color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <nav class="nav" aria-label="Primary">
+    <a href="./index.html" class="brand"><img src="./img/logo.png" alt="">Frostfall</a>
+    <a href="./index.html" class="back">&larr; Back to Home</a>
+  </nav>
+</header>
+<main class="wrap">
+  <span class="tag">Documentation</span>
+  <h1>Help &amp; Install Guide</h1>
+  <p class="updated">Windows 11 &amp; macOS</p>
+
+  <div class="card">
+    <h2>Install on Windows 11</h2>
+    <ol>
+      <li>Download the latest installer or ZIP from <a href="https://github.com/jojin1709/frostfall/releases/latest" target="_blank" rel="noopener">GitHub Releases</a>.</li>
+      <li>Run Frostfall. It starts quietly in your system tray (no taskbar window).</li>
+      <li>Right-click the snowman tray icon to toggle Snow, Sakura, Rain, intensity, FPS cap (30/60), Pause 1 hour, or Quit.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>Install on macOS (unsigned preview)</h2>
+    <ol>
+      <li>Open the downloaded <code>.dmg</code> and drag <code>Frostfall.app</code> into <strong>Applications</strong>.</li>
+      <li>On first launch, right-click (or Control-click) <code>Frostfall.app</code> &rarr; <strong>Open</strong> &rarr; <strong>Open</strong>.</li>
+      <li>Frostfall never asks for Screen Recording or Accessibility permissions.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>Troubleshooting</h2>
+    <ul>
+      <li><strong>Overlay paused automatically?</strong> Frostfall pauses while a fullscreen game or video is active, or when <em>Pause 1 hour</em> is checked.</li>
+      <li><strong>Snowman toy:</strong> Drag anywhere to move it; drop it above a window to ride its top edge; right-click to remove.</li>
+      <li><strong>Debug view:</strong> Launch with <code>--debug</code> to see FPS, particle count, window outlines, and visible top segments.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Need more help?</h2>
+    <p>Email <a href="mailto:jojinn1709@gmail.com">jojinn1709@gmail.com</a>, message <a href="https://www.linkedin.com/in/jojin-john/" target="_blank" rel="noopener">Jojin John on LinkedIn</a>, or open an issue on <a href="https://github.com/jojin1709/frostfall/issues" target="_blank" rel="noopener">GitHub</a>.</p>
+  </div>
+</main>
+<footer>
+  <div class="flinks">
+    <a href="./index.html">Home</a>
+    <a href="./privacy.html">Privacy Policy</a>
+    <a href="./terms.html">Terms of Use</a>
+    <a href="./cookies.html">Cookie Policy</a>
+    <a href="./help.html">Help &amp; Guide</a>
+    <a href="https://www.linkedin.com/in/jojin-john/" target="_blank" rel="noopener">LinkedIn</a>
+  </div>
+  <p>&copy; 2026 Frostfall · Made by <a href="https://www.linkedin.com/in/jojin-john/" target="_blank" rel="noopener">Jojin John</a></p>
+</footer>
+</body>
+</html>
