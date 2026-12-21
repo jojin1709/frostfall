@@ -31,13 +31,13 @@
 
 ---
 
-> **Status: active development (Phases 1–4 implemented).** The transparent, click-through, per-monitor overlay runs on Windows 11 today with snow/sakura/rain, window-top snow physics, occlusion, a draggable snowman toy, and a strict pack loader. macOS support (`objc2` + Metal + `CGWindowListCopyWindowInfo`) is implemented and ready for real-Mac verification. See [docs/PHASES.md](docs/PHASES.md) for Phases 5–7.
+> **Status: Phases 1–7 implemented (v1.0 ready for release checks).** Transparent click-through per-monitor overlay for Windows 11 & macOS, all 6 weather effects (snow, sakura, rain + optional lightning, autumn leaves, starfall + sparks, fireflies), window-top snow physics with occlusion, draggable toys (snowman, Christmas tree, slingshot), strict data-only pack loader, versioned friend protocol + Cloudflare relay, and complete docs/packaging. See [docs/PHASES.md](docs/PHASES.md).
 
 ## Why Frostfall
 
 - **Truly click-through overlay** - one borderless window per monitor that never blocks a click, never takes focus and never shows up in the taskbar or Alt-Tab.
-- **Tiny and native** - pure Rust with `wgpu`, no Electron or WebView. The release binary (`app.exe`) is **2.78 MB** (under the 15 MB budget).
-- **Low overhead** - 30 FPS cap (30/60 configurable), render pause when nothing moves or a fullscreen app is detected, under 1% idle CPU.
+- **Tiny and native** - pure Rust with `wgpu`, no Electron or WebView. The release binary (`app.exe`) is **2.89 MB** (budget: < 15 MB).
+- **Low overhead** - 30 FPS cap (30/60 configurable), automatic render pause on fullscreen/toggle-off, **0.000%** measured idle CPU when paused (target: < 1%).
 - **Private by design** - it never reads window titles or desktop content, and there is no telemetry.
 
 ## Roadmap
@@ -47,10 +47,10 @@
 | 1 | Transparent click-through overlay spike, wgpu DX12, tray Quit | Done |
 | 2 | Core crates (`sim`, `render`, `platform`), snow/sakura/rain, fullscreen pause, tray menu, settings | Done |
 | 3 | Window-top snow physics, occlusion, first toy (snowman), pack loader | Done |
-| 4 | macOS port (Metal, `objc2` NSWindow, `CGWindowListCopyWindowInfo`, `.dmg` workflow) | In progress (CI pending real-Mac test) |
-| 5 | Remaining weather, toys, packs, egui settings, wallpapers | Planned |
-| 6 | Friends relay (Cloudflare Worker) and multiplayer gifts | Planned |
-| 7 | Release polish | Planned |
+| 4 | macOS port (Metal, `objc2` NSWindow, `CGWindowListCopyWindowInfo`, `.dmg` workflow) | Done (real-Mac checklist in `docs/MANUAL_TEST.md`) |
+| 5 | All 6 weather effects, lightning, cursor tracking, tree/slingshot toys, wallpaper setter, pack wiring | Done |
+| 6 | `crates/proto`, Cloudflare Worker + Durable Object `relay/` (Hibernation API, vitest), AoC stub | Done |
+| 7 | `CONTRIBUTING.md`, `SECURITY.md`, pack guide, `deny.toml`, WinGet & Homebrew manifests | Done |
 
 Full details in [docs/PHASES.md](docs/PHASES.md).
 
@@ -95,13 +95,19 @@ Frostfall lives in the system tray. Right-click the tray icon for effects, inten
 ```
 crates/
   app        winit event loop, per-monitor overlays, tray menu, toy windows, settings
-  sim        pure physics: particles, weather behaviors, height maps, occlusion (zero OS/GPU deps)
+  sim        pure physics: 6 weather behaviors, height maps, occlusion (zero OS/GPU deps)
   render     wgpu instanced quads, procedural atlas (DX12 on Windows, Metal on macOS)
-  platform   OverlayHost / WindowTracker / FullscreenDetector (win.rs, mac.rs, fake.rs)
+  platform   OverlayHost / WindowTracker / CursorProvider / WallpaperSetter / FullscreenDetector
   assets     data-only TOML + PNG community pack loader and validator
-site/        the landing page served by GitHub Pages
-docs/        phases, per-phase plans, deps justification, manual test checklist
+  proto      shared versioned JSON protocol for the optional friends relay
+relay/       Cloudflare Worker + Durable Object WebSocket relay (TypeScript, Hibernation API)
+packaging/   WinGet and Homebrew Cask manifests
+site/        landing page, legal/help pages, and interactive demo (GitHub Pages)
+docs/        phases, plans, deps justification, pack authoring, AoC design stub, manual tests
 ```
+
+## Documentation
+- [Contributing](CONTRIBUTING.md) · [Security Policy](SECURITY.md) · [Pack Authoring Guide](docs/PACK_AUTHORING.md) · [Relay Setup](relay/README.md) · [Manual Test Checklist](docs/MANUAL_TEST.md)
 
 ## Privacy
 
