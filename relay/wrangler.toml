@@ -1,0 +1,12 @@
+name = "frostfall-relay"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+[durable_objects]
+bindings = [
+  { name = "RELAY_HUB", class_name = "RelayHub" }
+]
+
+[[migrations]]
+tag = "v1"
+new_classes = ["RelayHub"]
