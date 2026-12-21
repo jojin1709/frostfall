@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use winit::window::{Window, WindowAttributes};
 
 mod fake;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", test))]
 mod mac;
 #[cfg(target_os = "windows")]
 mod win;
@@ -102,7 +102,7 @@ pub fn window_tracker() -> Box<dyn WindowTracker> {
     }
     #[cfg(target_os = "macos")]
     {
-        Box::new(mac::MacWindowTracker)
+        Box::new(mac::MacWindowTracker::new())
     }
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {

@@ -30,3 +30,9 @@ No `rand`: a 32-bit xorshift gives deterministic seeding with zero dependency we
 - proptest (dev-only, sim) - shrinking property tests for occlusion segments and particle conservation. Dev dependency: zero release size. MIT/Apache-2.0.
 - thiserror (assets) - typed library errors per coding standards; already in the graph via wgpu. MIT/Apache-2.0.
 - muda (platform) - native context menu for toy windows; same version already used by app. MIT/Apache-2.0.
+
+## Phase 4 (macOS port, `cfg(target_os = "macos")` only)
+
+- objc2 0.5 (platform, macOS only) - configure NSWindow click-through, window level, and Space/Mission Control collection behavior; already in `Cargo.lock` via winit. MIT.
+- core-foundation 0.9 (platform, macOS only) - read `CGWindowListCopyWindowInfo` dictionaries (bounds, layer, owner PID only); already in `Cargo.lock` via winit. MIT/Apache-2.0.
+- core-graphics 0.23 (platform, macOS only) - `CGWindowListCopyWindowInfo` and display bounds/scale for Retina & fullscreen detection; already in `Cargo.lock` via winit. MIT/Apache-2.0.
