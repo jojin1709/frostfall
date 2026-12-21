@@ -48,6 +48,8 @@ pub(crate) struct Particle {
     pub variant: u32,
     /// Remaining lifetime in seconds; `f32::INFINITY` for falling particles.
     pub life: f32,
+    /// Settled on a window top: the pile owns this slot until it slides off.
+    pub piled: bool,
 }
 
 pub(crate) enum StepResult {
@@ -81,6 +83,7 @@ pub(crate) fn spawn(
             alpha: rng.range(0.35, 0.9),
             variant: VARIANT_SNOW + rng.next_u32() % 3,
             life: f32::INFINITY,
+            piled: false,
         },
         Weather::Sakura => Particle {
             pos: [rng.range(0.0, width.max(1.0)), y],
@@ -91,6 +94,7 @@ pub(crate) fn spawn(
             alpha: rng.range(0.5, 0.95),
             variant: VARIANT_PETAL + rng.next_u32() % 2,
             life: f32::INFINITY,
+            piled: false,
         },
         Weather::Rain => Particle {
             pos: [rng.range(0.0, width.max(1.0)), y],
@@ -101,6 +105,7 @@ pub(crate) fn spawn(
             alpha: rng.range(0.25, 0.5),
             variant: VARIANT_RAIN,
             life: f32::INFINITY,
+            piled: false,
         },
     }
 }
@@ -154,6 +159,7 @@ pub(crate) fn spawn_splash(rng: &mut Rng, x: f32, ground: f32) -> Particle {
         alpha: 0.7,
         variant: VARIANT_SPLASH,
         life: rng.range(0.18, 0.35),
+        piled: false,
     }
 }
 

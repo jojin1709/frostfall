@@ -5,10 +5,12 @@
 //! overlay and a headless `--screenshot-test`.
 
 mod app;
+mod debug_draw;
 mod debug_text;
 mod overlay;
 mod screenshot;
 mod settings;
+mod toy;
 mod tray;
 
 use std::process::ExitCode;

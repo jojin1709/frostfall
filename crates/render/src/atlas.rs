@@ -37,6 +37,11 @@ impl Atlas {
         draw_rain(&mut pixels, 5);
         draw_splash(&mut pixels, 6);
         fill_white(&mut pixels, WHITE_CELL);
+        // Toy parts (snowman in app/toy.rs).
+        draw_soft_circle(&mut pixels, 8, [255, 255, 255], 0.95);
+        draw_soft_circle(&mut pixels, 9, [24, 24, 28], 0.5);
+        draw_carrot(&mut pixels, 10);
+        draw_rounded(&mut pixels, 11, [184, 32, 46]);
         Self { pixels, size: SIZE }
     }
 
@@ -169,6 +174,68 @@ fn fill_white(pixels: &mut [u8], cell: u32) {
     for py in 0..CELL {
         for px in 0..CELL {
             put(pixels, cx * CELL + px, cy * CELL + py, [255, 255, 255], 1.0);
+        }
+    }
+}
+
+/// Radial soft circle (toy body, glow).
+fn draw_soft_circle(pixels: &mut [u8], cell: u32, rgb: [u8; 3], hardness: f32) {
+    let (cx, cy) = (cell % GRID, cell / GRID);
+    let center = CELL as f32 / 2.0;
+    let radius = center - 1.0;
+    for py in 0..CELL {
+        for px in 0..CELL {
+            let dx = px as f32 + 0.5 - center;
+            let dy = py as f32 + 0.5 - center;
+            let d = (dx * dx + dy * dy).sqrt() / radius;
+            let edge = ((1.0 - d) / (1.0 - hardness).max(0.01)).clamp(0.0, 1.0);
+            put(pixels, cx * CELL + px, cy * CELL + py, rgb, edge);
+        }
+    }
+}
+
+/// Downward carrot triangle.
+fn draw_carrot(pixels: &mut [u8], cell: u32) {
+    let (cx, cy) = (cell % GRID, cell / GRID);
+    let height = CELL as f32 * 0.8;
+    let top = (CELL as f32 - height) / 2.0;
+    let half = CELL as f32 * 0.22;
+    for py in 0..CELL {
+        let t = ((py as f32 - top) / height).clamp(0.0, 1.0);
+        let width = half * (1.0 - t);
+        for px in 0..CELL {
+            let dx = (px as f32 + 0.5 - CELL as f32 / 2.0).abs();
+            let alpha = (1.0 - dx / width.max(0.5)).clamp(0.0, 1.0);
+            put(
+                pixels,
+                cx * CELL + px,
+                cy * CELL + py,
+                [240, 140, 40],
+                alpha,
+            );
+        }
+    }
+}
+
+/// Rounded solid rectangle (hat).
+fn draw_rounded(pixels: &mut [u8], cell: u32, rgb: [u8; 3]) {
+    let (cx, cy) = (cell % GRID, cell / GRID);
+    let margin = 6.0f32;
+    let radius = 8.0f32;
+    let lo = margin;
+    let hi = CELL as f32 - margin;
+    for py in 0..CELL {
+        for px in 0..CELL {
+            let x = px as f32 + 0.5;
+            let y = py as f32 + 0.5;
+            let dx = (lo + radius - x).max(0.0).max(x - (hi - radius));
+            let dy = (lo + radius - y).max(0.0).max(y - (hi - radius));
+            let d = (dx * dx + dy * dy).sqrt();
+            let alpha = (1.0 - (d - radius).max(0.0)).clamp(0.0, 1.0);
+            let inside = x >= lo && x <= hi && y >= lo && y <= hi;
+            if inside {
+                put(pixels, cx * CELL + px, cy * CELL + py, rgb, alpha);
+            }
         }
     }
 }

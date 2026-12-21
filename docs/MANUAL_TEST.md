@@ -83,3 +83,35 @@ Intel Iris Xe (chosen, low-power) + NVIDIA RTX 3050, DX12.
       focus.
 - [ ] The tray icon shows the Frostfall snowman icon.
 
+## Phase 3 - Window-top physics + first toy (v0.2)
+
+### Automated
+
+- [x] Property tests: visible top segments are sorted, disjoint and inside
+      their window for random window layouts; `falling + piled` equals the pool
+      capacity for any duration.
+- [x] Snow never settles on occluded segments (`occluded_segments_receive_no_snow`:
+      a window under another one only piles on its visible half).
+- [x] Slide-off: moving or closing a window returns its snow to the falling
+      pool (pile empty, sprite count back to capacity).
+- [x] Pile bins are capped and the pile height is bounded.
+- [x] Window tracker selection: invisible / minimized / tool / cloaked /
+      own-process / empty windows filtered, z-order preserved.
+- [x] Pack loader: valid pack loads; oversized manifest rejected; sprite
+      outside the atlas rejected; unknown TOML key rejected; duplicate names,
+      zero-size sprites and empty fields rejected; missing atlas = I/O error.
+- [x] Debug drawing emits an outline per window plus visible segment lines.
+- [x] Verify loop green and CI green on Windows and macOS.
+
+### Needs a human
+
+- [ ] Snow visibly piles up on real window title bars/edges and stops at
+      occluded parts.
+- [ ] Dragging a window makes its snow slide off; closing it too.
+- [ ] The snowman toy appears, can be dragged, drops onto a window top and
+      rides it when the window moves.
+- [ ] Right-click on the toy shows the menu and "Remove toy" removes it.
+- [ ] `--debug` shows window outlines and the visible top segments.
+- [ ] Packs: no import UI yet (Phase 5) - nothing to check in the app.
+
+

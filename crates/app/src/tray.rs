@@ -1,11 +1,8 @@
 //! System tray icon + menu. The tray is the primary UI (AGENTS.md), so the
 //! menu is the single source of runtime control in v0.1.
 
-use std::sync::Arc;
-
-use muda::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
+use muda::{CheckMenuItem, Menu, MenuId, MenuItem, PredefinedMenuItem, Submenu};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
-use winit::event_loop::EventLoopProxy;
 
 use crate::app::TrayAction;
 use crate::settings::Settings;
@@ -18,6 +15,7 @@ const ICON_SIZE: u32 = 32;
 /// Live handles to every menu item, so the check marks can follow the settings.
 pub struct TrayMenu {
     _icon: TrayIcon,
+    actions: Vec<(MenuId, TrayAction)>,
     snow: CheckMenuItem,
     sakura: CheckMenuItem,
     rain: CheckMenuItem,
@@ -30,7 +28,7 @@ pub struct TrayMenu {
 }
 
 impl TrayMenu {
-    pub fn new(proxy: EventLoopProxy<TrayAction>, settings: &Settings) -> anyhow::Result<Self> {
+    pub fn new(settings: &Settings) -> anyhow::Result<Self> {
         let menu = Menu::new();
 
         let effects = Submenu::new("Effects", true);
@@ -90,14 +88,10 @@ impl TrayMenu {
             (pause.id().clone(), TrayAction::TogglePause),
             (quit.id().clone(), TrayAction::Quit),
         ];
-        MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
-            if let Some((_, action)) = actions.iter().find(|(id, _)| *id == event.id) {
-                let _ = proxy.send_event(*action);
-            }
-        })));
 
         Ok(Self {
             _icon: tray,
+            actions,
             snow,
             sakura,
             rain,
@@ -108,6 +102,14 @@ impl TrayMenu {
             fps60,
             pause,
         })
+    }
+
+    /// Map a menu selection back to its action.
+    pub fn action_for(&self, id: &MenuId) -> Option<TrayAction> {
+        self.actions
+            .iter()
+            .find(|(menu_id, _)| menu_id == id)
+            .map(|(_, action)| *action)
     }
 
     /// Re-sync every check mark with the current state.

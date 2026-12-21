@@ -157,7 +157,7 @@ pub fn text_sprites(text: &str, origin: [f32; 2], scale: f32, out: &mut Vec<Spri
                     if bits & (1 << (GLYPH_W - 1 - col)) != 0 {
                         out.push(Sprite {
                             pos: [pen_x + col as f32 * scale, origin[1] + row as f32 * scale],
-                            size: scale,
+                            size: [scale, scale],
                             alpha: 0.9,
                             variant: WHITE_VARIANT,
                         });
@@ -207,7 +207,7 @@ mod tests {
         for s in &out {
             assert!(s.pos[0] >= 100.0 && s.pos[0] < 100.0 + 5.0 * 3.0);
             assert!(s.pos[1] >= 50.0 && s.pos[1] < 50.0 + 7.0 * 3.0);
-            assert_eq!(s.size, 3.0);
+            assert_eq!(s.size, [3.0, 3.0]);
             assert_eq!(s.variant, WHITE_VARIANT);
         }
     }

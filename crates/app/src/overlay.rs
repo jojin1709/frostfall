@@ -7,13 +7,15 @@ use std::time::Instant;
 
 use platform::OverlayHost;
 use render::{wgpu, Gpu, QuadRenderer};
-use sim::{FixedTimestep, Intensity, Scene, Sprite, Weather};
+use sim::{FixedTimestep, Intensity, Scene, Sprite, Weather, WindowInfo};
 
 use winit::dpi::{PhysicalPosition, PhysicalSize};
 use winit::event_loop::ActiveEventLoop;
 use winit::monitor::MonitorHandle;
 use winit::window::{Window, WindowLevel};
 
+use crate::debug_draw;
+use crate::debug_text;
 use crate::settings::Settings;
 
 /// Base seed for the per-window deterministic simulations.
@@ -64,15 +66,6 @@ pub fn fake_monitor_rect(primary: &OverlayRect) -> OverlayRect {
         height: 480,
         scale_factor: 1.5,
         name: "fake-monitor".to_string(),
-    }
-}
-
-/// Which surface results are worth drawing into.
-fn usable_texture(current: wgpu::CurrentSurfaceTexture) -> Option<wgpu::SurfaceTexture> {
-    match current {
-        wgpu::CurrentSurfaceTexture::Success(tex)
-        | wgpu::CurrentSurfaceTexture::Suboptimal(tex) => Some(tex),
-        _ => None,
     }
 }
 
@@ -204,6 +197,11 @@ impl OverlayWindow {
         self.scene.particle_count()
     }
 
+    /// Replace the window snapshot used for snow piling.
+    pub fn set_windows(&mut self, windows: &[WindowInfo]) {
+        self.scene.set_windows(windows);
+    }
+
     pub fn resize(&mut self, gpu: &Gpu, host: &dyn OverlayHost, size: PhysicalSize<u32>) {
         if size.width == 0 || size.height == 0 {
             return;
@@ -217,7 +215,7 @@ impl OverlayWindow {
     }
 
     /// Advance the simulation and draw one frame.
-    pub fn render(&mut self, gpu: &Gpu) -> anyhow::Result<()> {
+    pub fn render(&mut self, gpu: &Gpu, debug: bool) -> anyhow::Result<()> {
         let now = Instant::now();
         let dt = now.duration_since(self.last_frame).as_secs_f32().min(0.25);
         self.last_frame = now;
@@ -228,50 +226,20 @@ impl OverlayWindow {
 
         self.sprites.clear();
         self.scene.write_sprites(&mut self.sprites);
-
-        self.renderer.write_globals(
-            &gpu.queue,
-            self.config.width as f32,
-            self.config.height as f32,
-        );
-        self.renderer
-            .upload_sprites(&gpu.queue, &self.atlas, &self.sprites);
-
-        let Some(frame) = usable_texture(self.surface.get_current_texture()) else {
-            // Outdated/lost surfaces are reconfigured; occluded or timed-out
-            // ones simply skip this frame.
-            self.surface.configure(&gpu.device, &self.config);
-            return Ok(());
-        };
-        let view = frame
-            .texture
-            .create_view(&wgpu::TextureViewDescriptor::default());
-        let mut encoder = gpu
-            .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                label: Some("overlay.encoder"),
-            });
-        {
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("overlay.pass"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &view,
-                    depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
-                        store: wgpu::StoreOp::Store,
-                    },
-                })],
-                depth_stencil_attachment: None,
-                timestamp_writes: None,
-                occlusion_query_set: None,
-                multiview_mask: None,
-            });
-            self.renderer.draw(&mut pass, self.sprites.len() as u32);
+        if debug {
+            let text = format!(
+                "FPS {} P {} {}X{}",
+                self.fps.round() as u32,
+                self.particle_count(),
+                self.config.width,
+                self.config.height
+            );
+            debug_text::text_sprites(&text, [8.0, 8.0], 2.0, &mut self.sprites);
+            debug_draw::windows(&self.scene, &mut self.sprites);
         }
-        gpu.queue.submit(Some(encoder.finish()));
-        gpu.queue.present(frame);
+
+        self.renderer
+            .present(gpu, &self.surface, &self.config, &self.atlas, &self.sprites)?;
 
         self.frames += 1;
         let elapsed = now.duration_since(self.fps_started).as_secs_f32();

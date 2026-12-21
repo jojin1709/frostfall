@@ -24,3 +24,9 @@ No `rand`: a 32-bit xorshift gives deterministic seeding with zero dependency we
 - serde - derive (de)serialization for the settings file; already in the graph transitively via winit/muda, so marginal size is small. MIT/Apache-2.0.
 - toml - settings format mandated by PHASES.md ("TOML settings in the OS config dir"); already in the graph transitively, small. MIT/Apache-2.0.
 - No new runtime crates otherwise: sim/render/platform were split from code that already existed in app.
+
+## Phase 3 (window-top physics, toys, packs)
+
+- proptest (dev-only, sim) - shrinking property tests for occlusion segments and particle conservation. Dev dependency: zero release size. MIT/Apache-2.0.
+- thiserror (assets) - typed library errors per coding standards; already in the graph via wgpu. MIT/Apache-2.0.
+- muda (platform) - native context menu for toy windows; same version already used by app. MIT/Apache-2.0.

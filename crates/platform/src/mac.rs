@@ -8,7 +8,7 @@ use std::sync::Once;
 
 use winit::window::{Window, WindowAttributes};
 
-use crate::{FullscreenDetector, OverlayHost};
+use crate::{FullscreenDetector, OverlayHost, TrackedWindow, WindowTracker};
 
 pub struct MacOverlayHost;
 
@@ -23,6 +23,10 @@ impl OverlayHost for MacOverlayHost {
             tracing::warn!("macOS overlay host is not implemented yet (Phase 4)");
         });
     }
+
+    fn prepare_toy_window(&self, _window: &Window) {
+        // Toy window styling arrives with the macOS port (Phase 4).
+    }
 }
 
 pub struct MacFullscreenDetector;
@@ -30,5 +34,15 @@ pub struct MacFullscreenDetector;
 impl FullscreenDetector for MacFullscreenDetector {
     fn fullscreen_active(&self) -> bool {
         false
+    }
+}
+
+/// Window tracking on macOS arrives in Phase 4 (`CGWindowListCopyWindowInfo`,
+/// bounds/layer/pid only - never titles).
+pub struct MacWindowTracker;
+
+impl WindowTracker for MacWindowTracker {
+    fn snapshot(&mut self) -> Vec<TrackedWindow> {
+        Vec::new()
     }
 }

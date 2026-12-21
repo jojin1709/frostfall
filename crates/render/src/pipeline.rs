@@ -16,7 +16,7 @@ pub const MAX_INSTANCES: usize = 8192;
 #[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
 struct Instance {
     pos: [f32; 2],
-    size: f32,
+    size: [f32; 2],
     alpha: f32,
     uv: [f32; 4],
 }
@@ -34,7 +34,7 @@ struct VsIn {
     @location(0) corner: vec2<f32>,
     @location(1) uv: vec2<f32>,
     @location(2) pos: vec2<f32>,
-    @location(3) size: f32,
+    @location(3) size: vec2<f32>,
     @location(4) alpha: f32,
     @location(5) uv_rect: vec4<f32>,
 };
@@ -251,18 +251,18 @@ impl QuadRenderer {
                                 shader_location: 2,
                             },
                             wgpu::VertexAttribute {
-                                format: wgpu::VertexFormat::Float32,
+                                format: wgpu::VertexFormat::Float32x2,
                                 offset: 8,
                                 shader_location: 3,
                             },
                             wgpu::VertexAttribute {
                                 format: wgpu::VertexFormat::Float32,
-                                offset: 12,
+                                offset: 16,
                                 shader_location: 4,
                             },
                             wgpu::VertexAttribute {
                                 format: wgpu::VertexFormat::Float32x4,
-                                offset: 16,
+                                offset: 20,
                                 shader_location: 5,
                             },
                         ],
@@ -338,5 +338,59 @@ impl QuadRenderer {
         pass.set_vertex_buffer(0, self.vertex_buffer.slice(..));
         pass.set_vertex_buffer(1, self.instance_buffer.slice(..));
         pass.draw(0..6, 0..count);
+    }
+
+    /// Upload, draw and present one frame of sprites on a window surface.
+    pub fn present(
+        &self,
+        gpu: &crate::gpu::Gpu,
+        surface: &wgpu::Surface<'_>,
+        config: &wgpu::SurfaceConfiguration,
+        atlas: &Atlas,
+        sprites: &[Sprite],
+    ) -> anyhow::Result<()> {
+        self.write_globals(&gpu.queue, config.width as f32, config.height as f32);
+        self.upload_sprites(&gpu.queue, atlas, sprites);
+
+        let texture = match surface.get_current_texture() {
+            wgpu::CurrentSurfaceTexture::Success(tex)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(tex) => tex,
+            wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
+                surface.configure(&gpu.device, config);
+                return Ok(());
+            }
+            // Occluded, timed out or validation error: skip this frame.
+            _ => return Ok(()),
+        };
+        let view = texture
+            .texture
+            .create_view(&wgpu::TextureViewDescriptor::default());
+        let mut encoder = gpu
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("present.encoder"),
+            });
+        {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("present.pass"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            self.draw(&mut pass, sprites.len() as u32);
+        }
+        gpu.queue.submit(Some(encoder.finish()));
+        gpu.queue.present(texture);
+        Ok(())
     }
 }

@@ -16,7 +16,7 @@ mod mac;
 #[cfg(target_os = "windows")]
 mod win;
 
-pub use fake::{FakeFullscreenDetector, FakeOverlayHost};
+pub use fake::{FakeFullscreenDetector, FakeOverlayHost, FakeWindowTracker};
 
 /// Applies the native styles an overlay window needs (click-through,
 /// no-activate, tool window, ...). Idempotent; called after creation and on
@@ -27,11 +27,39 @@ pub trait OverlayHost {
     fn configure_window_attributes(&self, attrs: WindowAttributes) -> WindowAttributes;
 
     fn prepare_overlay_window(&self, window: &Window);
+
+    /// Styles for a clickable toy window: no-activate and tool window, but
+    /// NOT click-through (the toy must receive mouse input).
+    fn prepare_toy_window(&self, window: &Window);
 }
 
 /// Whether a fullscreen app currently covers a monitor (render pause).
 pub trait FullscreenDetector {
     fn fullscreen_active(&self) -> bool;
+}
+
+/// Screen-space rectangle of a tracked window (physical pixels).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WindowRect {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// One visible top-level window. The snapshot order is z-order, topmost first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TrackedWindow {
+    pub id: u64,
+    pub rect: WindowRect,
+}
+
+/// Snapshot provider for visible top-level windows.
+///
+/// Implementations debounce internally, so calling this often is cheap.
+/// Privacy rule: implementations must never read window titles or content.
+pub trait WindowTracker {
+    fn snapshot(&mut self) -> Vec<TrackedWindow>;
 }
 
 /// The real overlay host for this OS.
@@ -63,6 +91,46 @@ pub fn fullscreen_detector() -> Box<dyn FullscreenDetector> {
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         Box::new(fake::FakeFullscreenDetector::default())
+    }
+}
+
+/// The real window tracker for this OS.
+pub fn window_tracker() -> Box<dyn WindowTracker> {
+    #[cfg(target_os = "windows")]
+    {
+        Box::new(win::WinWindowTracker::new())
+    }
+    #[cfg(target_os = "macos")]
+    {
+        Box::new(mac::MacWindowTracker)
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        Box::new(fake::FakeWindowTracker::default())
+    }
+}
+
+/// Show a muda context menu over `window` at the cursor (Windows only;
+/// no-op elsewhere). Kept in platform so `unsafe` stays out of the app crate.
+pub fn show_context_menu(menu: &dyn muda::ContextMenu, window: &Window) {
+    #[cfg(target_os = "windows")]
+    {
+        use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        let Ok(handle) = window.window_handle() else {
+            return;
+        };
+        let RawWindowHandle::Win32(win32) = handle.as_raw() else {
+            return;
+        };
+        // SAFETY: the HWND belongs to a live winit window on this thread, and
+        // the menu outlives the call (owned by the caller).
+        unsafe {
+            menu.show_context_menu_for_hwnd(win32.hwnd.get(), None);
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (menu, window);
     }
 }
 

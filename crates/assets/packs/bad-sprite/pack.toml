@@ -1,0 +1,10 @@
+[pack]
+name = "Bad Sprite Pack"
+author = "Frostfall"
+
+[[sprite]]
+name = "too-big"
+x = 12
+y = 12
+width = 8
+height = 8

@@ -1,18 +1,22 @@
 //! Application shell: winit event loop, per-monitor overlays, tray menu,
-//! settings, pause states and the frame pacing / render-pause logic.
+//! settings, toy windows, pause states and the frame pacing logic.
 
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use platform::{FullscreenDetector, OverlayHost};
+use muda::{MenuEvent, MenuId};
+use platform::{FullscreenDetector, OverlayHost, WindowTracker};
 use render::Gpu;
-use sim::{Intensity, Weather};
+use sim::{Intensity, RectI, Weather, WindowInfo};
 use winit::application::ApplicationHandler;
+use winit::dpi::PhysicalSize;
 use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 use winit::window::WindowId;
 
 use crate::overlay::{self, OverlayWindow};
 use crate::settings::{IntensitySetting, Settings};
+use crate::toy::ToyManager;
 use crate::tray::TrayMenu;
 
 /// Actions triggered from the tray menu.
@@ -25,6 +29,12 @@ pub enum TrayAction {
     Quit,
 }
 
+/// Events pushed into the winit loop from other threads (menus).
+#[derive(Clone, Debug)]
+pub enum UserEvent {
+    Menu(MenuId),
+}
+
 #[derive(Clone, Copy, Debug, Default)]
 pub struct AppOptions {
     pub debug: bool,
@@ -34,7 +44,7 @@ pub struct AppOptions {
 }
 
 pub fn run(opts: AppOptions) -> anyhow::Result<()> {
-    let event_loop = EventLoop::<TrayAction>::with_user_event().build()?;
+    let event_loop = EventLoop::<UserEvent>::with_user_event().build()?;
     event_loop.set_control_flow(ControlFlow::Wait);
     let proxy = event_loop.create_proxy();
     let mut app = FrostfallApp::new(opts, proxy);
@@ -44,11 +54,13 @@ pub fn run(opts: AppOptions) -> anyhow::Result<()> {
 
 pub struct FrostfallApp {
     opts: AppOptions,
-    proxy: EventLoopProxy<TrayAction>,
+    proxy: EventLoopProxy<UserEvent>,
     gpu: Option<Gpu>,
     host: Box<dyn OverlayHost>,
     detector: Box<dyn FullscreenDetector>,
+    tracker: Box<dyn WindowTracker>,
     overlays: Vec<OverlayWindow>,
+    toys: Option<ToyManager>,
     tray: Option<TrayMenu>,
     settings: Settings,
     /// `--paused`: dev flag for idle-CPU measurement.
@@ -56,14 +68,17 @@ pub struct FrostfallApp {
     /// Timed pause ("Pause 1 hour").
     paused_until: Option<Instant>,
     fullscreen: bool,
+    last_windows: Vec<WindowInfo>,
+    screen: PhysicalSize<u32>,
     next_frame: Instant,
     next_log: Instant,
     next_poll: Instant,
+    next_track: Instant,
     frame_interval: Duration,
 }
 
 impl FrostfallApp {
-    pub fn new(opts: AppOptions, proxy: EventLoopProxy<TrayAction>) -> Self {
+    pub fn new(opts: AppOptions, proxy: EventLoopProxy<UserEvent>) -> Self {
         let settings = Settings::load();
         Self {
             opts,
@@ -71,16 +86,21 @@ impl FrostfallApp {
             gpu: None,
             host: platform::overlay_host(),
             detector: platform::fullscreen_detector(),
+            tracker: platform::window_tracker(),
             overlays: Vec::new(),
+            toys: None,
             tray: None,
             frame_interval: Duration::from_secs_f64(1.0 / settings.fps_cap as f64),
             settings,
             paused: opts.paused,
             paused_until: None,
             fullscreen: false,
+            last_windows: Vec::new(),
+            screen: PhysicalSize::new(1920, 1080),
             next_frame: Instant::now(),
             next_log: Instant::now(),
             next_poll: Instant::now(),
+            next_track: Instant::now(),
         }
     }
 
@@ -98,6 +118,7 @@ impl FrostfallApp {
         let gpu = Gpu::new()?;
         let mut rects = overlay::rects_from_monitors(event_loop.available_monitors());
         if let Some(primary) = rects.first().cloned() {
+            self.screen = PhysicalSize::new(primary.width.max(1), primary.height.max(1));
             if self.opts.fake_monitor {
                 rects.push(overlay::fake_monitor_rect(&primary));
             }
@@ -111,7 +132,19 @@ impl FrostfallApp {
                 &self.settings,
             )?);
         }
-        self.tray = Some(TrayMenu::new(self.proxy.clone(), &self.settings)?);
+        self.tray = Some(TrayMenu::new(&self.settings)?);
+
+        // One global menu handler: forward every selection as a UserEvent so
+        // tray and toy menus never fight over the handler.
+        let proxy = self.proxy.clone();
+        MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
+            let _ = proxy.send_event(UserEvent::Menu(event.id));
+        })));
+
+        let mut toys = ToyManager::new()?;
+        toys.spawn_default(event_loop, &gpu, self.host.as_ref(), self.screen)?;
+        self.toys = Some(toys);
+
         self.gpu = Some(gpu);
         Ok(())
     }
@@ -159,9 +192,30 @@ impl FrostfallApp {
             overlay.window.request_redraw();
         }
     }
+
+    fn poll_windows(&mut self) {
+        let snapshot = self.tracker.snapshot();
+        let windows: Vec<WindowInfo> = snapshot
+            .iter()
+            .map(|w| WindowInfo {
+                id: w.id,
+                rect: RectI::new(w.rect.x, w.rect.y, w.rect.width, w.rect.height),
+            })
+            .collect();
+        if windows == self.last_windows {
+            return;
+        }
+        self.last_windows = windows;
+        for overlay in &mut self.overlays {
+            overlay.set_windows(&self.last_windows);
+        }
+        if let Some(toys) = &mut self.toys {
+            toys.update(&snapshot);
+        }
+    }
 }
 
-impl ApplicationHandler<TrayAction> for FrostfallApp {
+impl ApplicationHandler<UserEvent> for FrostfallApp {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.gpu.is_none() {
             if let Err(err) = self.init(event_loop) {
@@ -187,6 +241,12 @@ impl ApplicationHandler<TrayAction> for FrostfallApp {
         let Some(gpu) = &self.gpu else {
             return;
         };
+        if let Some(toys) = &mut self.toys {
+            if toys.window_event(gpu, window_id, &event) {
+                return;
+            }
+        }
+        let debug = self.opts.debug;
         let Some(overlay) = self
             .overlays
             .iter_mut()
@@ -196,7 +256,7 @@ impl ApplicationHandler<TrayAction> for FrostfallApp {
         };
         match event {
             WindowEvent::RedrawRequested => {
-                if let Err(err) = overlay.render(gpu) {
+                if let Err(err) = overlay.render(gpu, debug) {
                     tracing::warn!("frame failed: {err:#}");
                 }
             }
@@ -209,8 +269,19 @@ impl ApplicationHandler<TrayAction> for FrostfallApp {
         }
     }
 
-    fn user_event(&mut self, event_loop: &ActiveEventLoop, action: TrayAction) {
-        self.apply_action(event_loop, action);
+    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
+        match event {
+            UserEvent::Menu(id) => {
+                let action = self.tray.as_ref().and_then(|tray| tray.action_for(&id));
+                if let Some(action) = action {
+                    self.apply_action(event_loop, action);
+                    return;
+                }
+                if let Some(toys) = &mut self.toys {
+                    toys.menu_event(&id);
+                }
+            }
+        }
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
@@ -224,6 +295,12 @@ impl ApplicationHandler<TrayAction> for FrostfallApp {
                 tracing::info!(fullscreen, "fullscreen state changed");
             }
             self.next_poll = now + Duration::from_secs(1);
+        }
+
+        // Window snapshot at 10 Hz; the tracker debounces internally.
+        if now >= self.next_track {
+            self.poll_windows();
+            self.next_track = now + Duration::from_millis(100);
         }
 
         if self.pause_active() {
@@ -244,6 +321,8 @@ impl ApplicationHandler<TrayAction> for FrostfallApp {
                     monitor = %overlay.rect.name,
                     fps = overlay.fps,
                     particles = overlay.particle_count(),
+                    windows = self.last_windows.len(),
+                    toys = self.toys.as_ref().map(|t| t.len()).unwrap_or(0),
                     "frame stats"
                 );
             }

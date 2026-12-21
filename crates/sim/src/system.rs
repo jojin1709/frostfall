@@ -1,12 +1,24 @@
-//! Scene: fixed-capacity particle pools per enabled weather effect.
+//! Scene: fixed-capacity particle pools per enabled weather effect, plus
+//! window-top snow piles.
 //!
 //! Every pool has a fixed size and recycles slots (falling particles respawn at
-//! the top, rain splashes live in a bounded ring). Nothing allocates per frame
-//! once the pools exist, and the whole scene is deterministic for a given seed.
+//! the top, rain splashes live in a bounded ring, settled snow occupies its
+//! slot until the pile slides off). Nothing allocates per frame once the pools
+//! exist, and the whole scene is deterministic for a given seed.
 
+use crate::geom::{self, RectI};
+use crate::heightmap::{HeightMap, BIN_WIDTH, PARTICLE_HEIGHT};
 use crate::rng::Rng;
 use crate::sprite::Sprite;
 use crate::weather::{self, Particle, StepResult, Weather};
+
+/// A window top the snow can settle on. The slice order is z-order,
+/// topmost first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WindowInfo {
+    pub id: u64,
+    pub rect: RectI,
+}
 
 /// Effect density. Capacities are per effect per overlay window.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,13 +70,27 @@ impl Pool {
     }
 }
 
-/// All particle pools of one overlay window.
+/// Snow settled on one window top.
+struct Pile {
+    id: u64,
+    rect: RectI,
+    map: HeightMap,
+    /// (particle slot in the snow pool, bin) for every settled particle.
+    slots: Vec<(usize, u32)>,
+}
+
+/// All particle pools and window piles of one overlay window.
 pub struct Scene {
     width: f32,
     height: f32,
     intensity: Intensity,
     rng: Rng,
     pools: [Option<Pool>; 3],
+    windows: Vec<WindowInfo>,
+    /// Visible top segments per window, parallel to `windows`.
+    segments: Vec<Vec<(i32, i32)>>,
+    piles: Vec<Pile>,
+    scratch_cuts: Vec<(i32, i32)>,
 }
 
 impl Scene {
@@ -75,6 +101,10 @@ impl Scene {
             intensity: Intensity::Low,
             rng: Rng::new(seed),
             pools: [None, None, None],
+            windows: Vec::new(),
+            segments: Vec::new(),
+            piles: Vec::new(),
+            scratch_cuts: Vec::new(),
         }
     }
 
@@ -87,8 +117,15 @@ impl Scene {
         if self.intensity == intensity {
             return;
         }
-        self.intensity = intensity;
         let capacity = intensity.capacity();
+        let shrinking = capacity < self.intensity.capacity();
+        self.intensity = intensity;
+        if shrinking {
+            // Slots disappear: slide off first so no particle stays piled.
+            for pile in std::mem::take(&mut self.piles) {
+                self.release_pile(&pile);
+            }
+        }
         for (i, slot) in self.pools.iter_mut().enumerate() {
             let Some(pool) = slot else { continue };
             let weather = Weather::ALL[i];
@@ -120,7 +157,12 @@ impl Scene {
                     self.height,
                 ));
             }
-            (false, true) => *slot = None,
+            (false, true) => {
+                *slot = None;
+                if weather == Weather::Snow {
+                    self.piles.clear();
+                }
+            }
             _ => {}
         }
     }
@@ -129,9 +171,106 @@ impl Scene {
         self.pools.iter().filter(|p| p.is_some()).count()
     }
 
+    /// Replace the window snapshot. Moved or closed windows slide their snow
+    /// off; visible segments are recomputed from the z-order.
+    pub fn set_windows(&mut self, windows: &[WindowInfo]) {
+        // Slide-off: any pile that is gone or moved releases its snow.
+        for pile in std::mem::take(&mut self.piles) {
+            if windows
+                .iter()
+                .any(|w| w.id == pile.id && w.rect == pile.rect)
+            {
+                self.piles.push(pile);
+            } else {
+                self.release_pile(&pile);
+            }
+        }
+
+        self.windows.clear();
+        self.windows.extend_from_slice(windows);
+
+        // Visible top segments: the window's x-range minus every window above
+        // it that covers its top edge line.
+        self.segments.clear();
+        for i in 0..self.windows.len() {
+            let win = self.windows[i];
+            self.scratch_cuts.clear();
+            for above in &self.windows[..i] {
+                if win.rect.covers_top_edge(&above.rect) {
+                    if let Some(overlap) = win.rect.horizontal_overlap(&above.rect) {
+                        self.scratch_cuts.push(overlap);
+                    }
+                }
+            }
+            let mut segs = Vec::new();
+            geom::subtract_intervals(
+                (win.rect.left(), win.rect.right()),
+                &self.scratch_cuts,
+                &mut segs,
+            );
+            self.segments.push(segs);
+        }
+
+        // Create piles for new windows.
+        for win in &self.windows {
+            if !self.piles.iter().any(|p| p.id == win.id) {
+                self.piles.push(Pile {
+                    id: win.id,
+                    rect: win.rect,
+                    map: HeightMap::new(win.rect.left() as f32, win.rect.width as f32),
+                    slots: Vec::new(),
+                });
+            }
+        }
+    }
+
+    /// Falling snow back into the pool at the pile's location.
+    fn release_pile(&mut self, pile: &Pile) {
+        let Some(pool) = self.pools[Weather::Snow.index()].as_mut() else {
+            return;
+        };
+        for &(slot, bin) in &pile.slots {
+            if let Some(p) = pool.particles.get_mut(slot) {
+                p.piled = false;
+                p.pos[0] = pile.map.bin_center(bin as usize);
+                p.pos[1] = pile.rect.top() as f32 - 4.0;
+                p.phase = 0.0;
+            }
+        }
+    }
+
+    pub fn piled_count(&self) -> usize {
+        self.piles.iter().map(|p| p.slots.len()).sum()
+    }
+
+    /// Height (in pixels) of the pile at `x` on the given window, for tests
+    /// and the debug overlay.
+    pub fn pile_height(&self, window_id: u64, x: f32) -> f32 {
+        self.piles
+            .iter()
+            .find(|p| p.id == window_id)
+            .and_then(|p| p.map.bin_at(x).map(|bin| p.map.height(bin)))
+            .unwrap_or(0.0)
+    }
+
+    pub fn windows(&self) -> &[WindowInfo] {
+        &self.windows
+    }
+
+    pub fn visible_segments(&self, index: usize) -> &[(i32, i32)] {
+        self.segments
+            .get(index)
+            .map(|s| s.as_slice())
+            .unwrap_or(&[])
+    }
+
     pub fn resize(&mut self, width: f32, height: f32) {
         self.width = width.max(1.0);
         self.height = height.max(1.0);
+        // Geometry changed: piles no longer line up with anything.
+        self.piles.clear();
+        self.windows.clear();
+        self.segments.clear();
         for (i, slot) in self.pools.iter_mut().enumerate() {
             let Some(pool) = slot else { continue };
             let weather = Weather::ALL[i];
@@ -158,9 +297,41 @@ impl Scene {
                 splashes,
                 splash_cursor,
             } = pool;
-            for p in particles.iter_mut() {
+            for (index, p) in particles.iter_mut().enumerate() {
+                if p.piled {
+                    continue;
+                }
+                let y_before = p.pos[1];
                 match weather::step(weather, p, dt, self.width, self.height) {
-                    StepResult::Alive => {}
+                    StepResult::Alive => {
+                        if weather == Weather::Snow {
+                            let landing = snow_landing(
+                                &self.windows,
+                                &self.segments,
+                                p.pos[0],
+                                y_before,
+                                p.pos[1],
+                            );
+                            if let Some((win_index, bin)) = landing {
+                                let win = self.windows[win_index];
+                                let cap_ok = self
+                                    .piles
+                                    .iter_mut()
+                                    .find(|pl| pl.id == win.id)
+                                    .is_some_and(|pl| {
+                                        if pl.map.deposit(bin, 1.0) {
+                                            pl.slots.push((index, bin as u32));
+                                            true
+                                        } else {
+                                            false
+                                        }
+                                    });
+                                if cap_ok {
+                                    p.piled = true;
+                                }
+                            }
+                        }
+                    }
                     StepResult::Respawn => {
                         *p = weather::spawn(weather, &mut self.rng, self.width, self.height, false);
                     }
@@ -184,14 +355,33 @@ impl Scene {
         }
     }
 
-    /// Append one sprite per live particle.
+    /// Append one sprite per live particle and pile chunk.
     pub fn write_sprites(&self, out: &mut Vec<Sprite>) {
         for slot in self.pools.iter().flatten() {
             for p in &slot.particles {
-                out.push(to_sprite(p));
+                if !p.piled {
+                    out.push(to_sprite(p));
+                }
             }
             for s in &slot.splashes {
                 out.push(to_sprite(s));
+            }
+        }
+        for pile in &self.piles {
+            let top = pile.rect.top() as f32;
+            for (bin, count) in pile.map.iter_nonzero() {
+                let x = pile.map.bin_left(bin);
+                let height = count * PARTICLE_HEIGHT;
+                let chunks = (height / BIN_WIDTH).ceil() as u32;
+                for chunk in 0..chunks {
+                    let y = top - ((chunk + 1) as f32 * BIN_WIDTH).min(height);
+                    out.push(Sprite {
+                        pos: [x, y],
+                        size: [BIN_WIDTH, BIN_WIDTH],
+                        alpha: 0.9,
+                        variant: crate::sprite::SOLID_VARIANT,
+                    });
+                }
             }
         }
     }
@@ -205,10 +395,37 @@ impl Scene {
     }
 }
 
+/// Where a snow particle crossing `y_before -> y_after` at `x` should land:
+/// the topmost window whose top edge is crossed inside a visible segment.
+fn snow_landing(
+    windows: &[WindowInfo],
+    segments: &[Vec<(i32, i32)>],
+    x: f32,
+    y_before: f32,
+    y_after: f32,
+) -> Option<(usize, usize)> {
+    for (i, win) in windows.iter().enumerate() {
+        let top = win.rect.top() as f32;
+        if !(y_before < top && y_after >= top) {
+            continue;
+        }
+        let xi = x as i32;
+        let visible = segments
+            .get(i)
+            .is_some_and(|segs| segs.iter().any(|&(a, b)| (a..b).contains(&xi)));
+        if visible {
+            let bin = ((x - win.rect.left() as f32) / BIN_WIDTH).max(0.0) as usize;
+            return Some((i, bin));
+        }
+        // Crossed an occluded part of this top: keep falling to lower windows.
+    }
+    None
+}
+
 fn to_sprite(p: &Particle) -> Sprite {
     Sprite {
         pos: p.pos,
-        size: p.size,
+        size: [p.size, p.size],
         alpha: p.alpha,
         variant: p.variant,
     }
@@ -230,16 +447,25 @@ mod tests {
         scene
     }
 
+    fn window(id: u64, x: i32, y: i32, w: u32, h: u32) -> WindowInfo {
+        WindowInfo {
+            id,
+            rect: RectI::new(x, y, w, h),
+        }
+    }
+
     #[test]
     fn deterministic_for_same_seed_and_operations() {
         let mut a = scene_with_all(99);
         let mut b = scene_with_all(99);
+        let wins = [window(1, 50, 200, 400, 200)];
+        a.set_windows(&wins);
+        b.set_windows(&wins);
         for _ in 0..120 {
             a.update(DT);
             b.update(DT);
         }
-        let mut sa = Vec::new();
-        let mut sb = Vec::new();
+        let (mut sa, mut sb) = (Vec::new(), Vec::new());
         a.write_sprites(&mut sa);
         b.write_sprites(&mut sb);
         assert_eq!(sa, sb);
@@ -278,7 +504,6 @@ mod tests {
     fn rain_splashes_appear_and_expire() {
         let mut scene = Scene::new(W, H, 7);
         scene.set_enabled(Weather::Rain, true);
-        // Run a while: drops hit the ground and splashes accumulate briefly.
         let mut saw_splash = false;
         for _ in 0..60 {
             scene.update(DT);
@@ -287,7 +512,6 @@ mod tests {
             }
         }
         assert!(saw_splash, "no splash was ever alive");
-        // Splash count is bounded by the ring capacity.
         assert!(scene.particle_count() <= Intensity::Low.capacity() + SPLASH_CAPACITY);
     }
 
@@ -313,7 +537,7 @@ mod tests {
                 s.pos[1]
             );
             assert!((0.0..=1.0).contains(&s.alpha));
-            assert!(s.size > 0.0);
+            assert!(s.size[0] > 0.0 && s.size[1] > 0.0);
         }
     }
 
@@ -328,6 +552,168 @@ mod tests {
         scene.write_sprites(&mut out);
         for s in &out {
             assert!(s.pos[0] <= 240.0 && s.pos[1] <= 160.0);
+        }
+    }
+
+    #[test]
+    fn snow_piles_on_a_window_top() {
+        let mut scene = Scene::new(W, H, 21);
+        scene.set_enabled(Weather::Snow, true);
+        let win = window(1, 0, 200, W as u32, 200);
+        scene.set_windows(&[win]);
+        for _ in 0..300 {
+            scene.update(DT);
+        }
+        assert!(scene.piled_count() > 0, "no snow settled");
+        assert!(scene.pile_height(1, W / 2.0) > 0.0);
+    }
+
+    #[test]
+    fn moving_a_window_slides_its_snow_off() {
+        let mut scene = Scene::new(W, H, 22);
+        scene.set_enabled(Weather::Snow, true);
+        let win = window(1, 0, 200, W as u32, 200);
+        scene.set_windows(&[win]);
+        for _ in 0..300 {
+            scene.update(DT);
+        }
+        let piled = scene.piled_count();
+        assert!(piled > 0);
+        // The window moved: same id, new rect.
+        scene.set_windows(&[window(1, 10, 220, W as u32, 200)]);
+        assert_eq!(scene.piled_count(), 0, "pile should slide off on move");
+        // All particles are falling again.
+        let mut out = Vec::new();
+        scene.write_sprites(&mut out);
+        assert_eq!(out.len(), Intensity::Low.capacity());
+    }
+
+    #[test]
+    fn closing_a_window_slides_its_snow_off() {
+        let mut scene = Scene::new(W, H, 23);
+        scene.set_enabled(Weather::Snow, true);
+        scene.set_windows(&[window(1, 0, 200, W as u32, 200)]);
+        for _ in 0..300 {
+            scene.update(DT);
+        }
+        assert!(scene.piled_count() > 0);
+        scene.set_windows(&[]);
+        assert_eq!(scene.piled_count(), 0);
+    }
+
+    #[test]
+    fn occluded_segments_receive_no_snow() {
+        let mut scene = Scene::new(W, H, 24);
+        scene.set_enabled(Weather::Snow, true);
+        // Lower window spans the full width; an upper window covers its left
+        // half at the top edge.
+        let lower = window(1, 0, 300, W as u32, 150);
+        let upper = window(2, 0, 100, 320, 400);
+        scene.set_windows(&[upper, lower]);
+        for _ in 0..600 {
+            scene.update(DT);
+        }
+        // Nothing settles on the lower window's covered left half.
+        assert_eq!(scene.pile_height(1, 100.0), 0.0);
+        assert!(scene.pile_height(1, 500.0) > 0.0);
+        // The upper window (nothing above it) piles everywhere.
+        assert!(scene.pile_height(2, 100.0) > 0.0);
+    }
+
+    #[test]
+    fn particle_accounting_is_conserved() {
+        let mut scene = Scene::new(W, H, 25);
+        scene.set_enabled(Weather::Snow, true);
+        scene.set_windows(&[window(1, 0, 200, W as u32, 200)]);
+        for _ in 0..300 {
+            scene.update(DT);
+        }
+        let piled = scene.piled_count();
+        assert!(piled > 0);
+        let pool_len = scene.particle_count();
+        assert_eq!(
+            pool_len,
+            Intensity::Low.capacity(),
+            "pool size must not change"
+        );
+        // Every piled particle still occupies a pool slot.
+        let mut out = Vec::new();
+        scene.write_sprites(&mut out);
+        let falling = out
+            .iter()
+            .filter(|s| s.variant != crate::sprite::SOLID_VARIANT)
+            .count();
+        let pile_chunks = out.len() - falling;
+        assert_eq!(falling + piled, Intensity::Low.capacity());
+        assert!(pile_chunks > 0);
+    }
+
+    #[test]
+    fn visible_segments_follow_z_order() {
+        let mut scene = Scene::new(W, H, 1);
+        scene.set_windows(&[
+            WindowInfo {
+                id: 1,
+                rect: RectI::new(0, 50, 800, 300),
+            },
+            WindowInfo {
+                id: 2,
+                rect: RectI::new(100, 100, 400, 200),
+            },
+            WindowInfo {
+                id: 3,
+                rect: RectI::new(50, 400, 200, 100),
+            },
+        ]);
+        // Topmost window: nothing above it.
+        assert_eq!(scene.visible_segments(0), &[(0, 800)]);
+        // Window 2's top edge is fully covered by window 1.
+        assert_eq!(scene.visible_segments(1), &[]);
+        // Window 3's top edge is not covered by either window above it.
+        assert_eq!(scene.visible_segments(2), &[(50, 250)]);
+    }
+
+    use proptest::prelude::*;
+
+    proptest! {
+        #[test]
+        fn visible_segments_are_sorted_disjoint_subsets(
+            rects in prop::collection::vec((any::<i16>(), any::<i16>(), 1u16..1200, 1u16..800), 1..6)
+        ) {
+            let infos: Vec<WindowInfo> = rects.iter().enumerate().map(|(i, &(x, y, w, h))| WindowInfo {
+                id: i as u64,
+                rect: RectI::new(x as i32, y as i32, w as u32, h as u32),
+            }).collect();
+            let mut scene = Scene::new(2000.0, 1200.0, 1);
+            scene.set_windows(&infos);
+            for (i, win) in infos.iter().enumerate() {
+                let segments = scene.visible_segments(i);
+                for pair in segments.windows(2) {
+                    prop_assert!(pair[0].1 <= pair[1].0, "segments overlap: {:?}", segments);
+                }
+                for &(a, b) in segments {
+                    prop_assert!(a < b);
+                    prop_assert!(a >= win.rect.left() && b <= win.rect.right());
+                }
+            }
+        }
+
+        #[test]
+        fn particle_accounting_is_conserved_for_any_duration(steps in 1u16..300) {
+            let mut scene = Scene::new(W, H, 7);
+            scene.set_enabled(Weather::Snow, true);
+            scene.set_windows(&[window(1, 0, 200, W as u32, 200)]);
+            for _ in 0..steps {
+                scene.update(DT);
+            }
+            let piled = scene.piled_count();
+            let mut out = Vec::new();
+            scene.write_sprites(&mut out);
+            let falling = out
+                .iter()
+                .filter(|s| s.variant != crate::sprite::SOLID_VARIANT)
+                .count();
+            prop_assert_eq!(falling + piled, Intensity::Low.capacity());
         }
     }
 }
