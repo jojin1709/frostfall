@@ -113,6 +113,18 @@ impl OverlayWindow {
         let attrs = host.configure_window_attributes(attrs);
         let window = Arc::new(event_loop.create_window(attrs)?);
 
+        // Windows shrinks/moves a window when it lands on a monitor with a
+        // different DPI (WM_DPICHANGED preserves the *logical* size), so a
+        // window created on the primary monitor can end up at 80% of a
+        // 100%-DPI monitor. Position first, then force the exact physical
+        // size of the target monitor. Resized events re-apply it.
+        window.set_outer_position(PhysicalPosition::new(rect.x, rect.y));
+        let desired = PhysicalSize::new(rect.width.max(1), rect.height.max(1));
+        if window.inner_size() != desired {
+            let _ = window.request_inner_size(desired);
+        }
+        let size = window.inner_size().max(PhysicalSize::new(1, 1));
+
         let surface = gpu.instance.create_surface(window.clone())?;
         let caps = surface.get_capabilities(&gpu.adapter);
         if !caps
@@ -126,7 +138,7 @@ impl OverlayWindow {
             );
         }
         let mut config = surface
-            .get_default_config(&gpu.adapter, rect.width.max(1), rect.height.max(1))
+            .get_default_config(&gpu.adapter, size.width, size.height)
             .ok_or_else(|| anyhow::anyhow!("surface is not supported by the chosen adapter"))?;
         config.alpha_mode = wgpu::CompositeAlphaMode::PreMultiplied;
         config.present_mode = wgpu::PresentMode::AutoVsync;
@@ -151,6 +163,8 @@ impl OverlayWindow {
             y = rect.y,
             width = rect.width,
             height = rect.height,
+            window_width = size.width,
+            window_height = size.height,
             scale_factor = rect.scale_factor,
             format = ?config.format,
             "overlay window created"
