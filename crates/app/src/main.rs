@@ -1,8 +1,10 @@
 //! Frostfall - seasonal desktop overlay.
 //!
-//! Phase 1 spike: per-monitor transparent click-through overlays with wgpu
-//! (DX12 on Windows), instanced snow quads at 30 FPS, tray Quit, `--debug`
-//! overlay and a headless `--screenshot-test`.
+//! Per-monitor transparent click-through overlays with wgpu (DX12 on Windows,
+//! Metal on macOS), 6 weather effects, window-top snow physics, draggable toys
+//! and system tray menu.
+
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
 mod debug_draw;
