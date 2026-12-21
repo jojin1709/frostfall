@@ -124,8 +124,9 @@ impl ToyWindow {
             .present(gpu, &self.surface, &self.config, &self.atlas, &sprites)
     }
 
-    /// Drop onto the nearest window top below and follow it while it moves.
-    pub fn ride(&mut self, windows: &[TrackedWindow]) {
+    /// Drop onto the nearest window top below and follow it while it moves;
+    /// otherwise rest at the bottom of the screen.
+    pub fn ride(&mut self, windows: &[TrackedWindow], screen: PhysicalSize<u32>) {
         let size = TOY_SIZE as i32;
         let Ok(pos) = self.window.outer_position() else {
             return;
@@ -159,7 +160,14 @@ impl ToyWindow {
                     self.window.set_outer_position(new_pos);
                 }
             }
-            None => self.riding = None,
+            None => {
+                self.riding = None;
+                let floor_y = (screen.height as i32 - size - 48).max(0);
+                if pos.y != floor_y {
+                    self.window
+                        .set_outer_position(PhysicalPosition::new(pos.x, floor_y));
+                }
+            }
         }
     }
 }
@@ -272,10 +280,11 @@ impl ToyManager {
         false
     }
 
-    /// Track the window layout: every toy rides a window top when possible.
-    pub fn update(&mut self, windows: &[TrackedWindow]) {
+    /// Track the window layout: every toy rides a window top when possible,
+    /// otherwise rests at the bottom of the screen.
+    pub fn update(&mut self, windows: &[TrackedWindow], screen: PhysicalSize<u32>) {
         for toy in &mut self.toys {
-            toy.ride(windows);
+            toy.ride(windows, screen);
         }
     }
 }

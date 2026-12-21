@@ -123,7 +123,11 @@ impl Settings {
                     Settings::default()
                 }
             },
-            Err(_) => Settings::default(),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Settings::default(),
+            Err(err) => {
+                tracing::warn!("could not read settings file {path:?}: {err}; using defaults");
+                Settings::default()
+            }
         }
     }
 

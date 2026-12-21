@@ -167,6 +167,9 @@ impl FrostfallApp {
             TrayAction::SetFpsCap(cap) => {
                 self.settings.fps_cap = cap;
                 self.frame_interval = Duration::from_secs_f64(1.0 / cap as f64);
+                for overlay in &mut self.overlays {
+                    overlay.set_fps_cap(cap);
+                }
             }
             TrayAction::TogglePause => {
                 self.paused_until = if self.paused_until.is_some() {
@@ -210,7 +213,7 @@ impl FrostfallApp {
             overlay.set_windows(&self.last_windows);
         }
         if let Some(toys) = &mut self.toys {
-            toys.update(&snapshot);
+            toys.update(&snapshot, self.screen);
         }
     }
 }
@@ -286,6 +289,17 @@ impl ApplicationHandler<UserEvent> for FrostfallApp {
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         let now = Instant::now();
+
+        // Clear an expired timed pause so the tray checkmark resets and the
+        // next click pauses for a full hour again.
+        if let Some(until) = self.paused_until {
+            if now >= until {
+                self.paused_until = None;
+                if let Some(tray) = &self.tray {
+                    tray.sync(&self.settings, self.paused);
+                }
+            }
+        }
 
         // Fullscreen detection is polled at 1 Hz, never per frame.
         if now >= self.next_poll {

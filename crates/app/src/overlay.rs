@@ -177,7 +177,7 @@ impl OverlayWindow {
             renderer,
             atlas,
             scene,
-            timestep: FixedTimestep::new(30.0, 4),
+            timestep: FixedTimestep::new(settings.fps_cap.max(1) as f32, 4),
             sprites: Vec::with_capacity(4096),
             last_frame: Instant::now(),
             frames: 0,
@@ -193,13 +193,23 @@ impl OverlayWindow {
         self.scene.set_intensity(intensity);
     }
 
+    pub fn set_fps_cap(&mut self, fps_cap: u32) {
+        self.timestep = FixedTimestep::new(fps_cap.max(1) as f32, 4);
+    }
+
     pub fn particle_count(&self) -> usize {
         self.scene.particle_count()
     }
 
     /// Replace the window snapshot used for snow piling.
+    /// Converts global virtual-desktop coordinates into this overlay's local
+    /// coordinate space so multi-monitor and negative-origin setups align.
     pub fn set_windows(&mut self, windows: &[WindowInfo]) {
-        self.scene.set_windows(windows);
+        let local: Vec<WindowInfo> = windows
+            .iter()
+            .filter_map(|w| translate_to_overlay(&self.rect, w))
+            .collect();
+        self.scene.set_windows(&local);
     }
 
     pub fn resize(&mut self, gpu: &Gpu, host: &dyn OverlayHost, size: PhysicalSize<u32>) {
@@ -252,6 +262,24 @@ impl OverlayWindow {
     }
 }
 
+/// Translate a window from virtual-desktop coordinates into an overlay's local
+/// coordinates. Returns `None` if the window does not intersect the overlay.
+pub fn translate_to_overlay(overlay: &OverlayRect, window: &WindowInfo) -> Option<WindowInfo> {
+    let ow = overlay.width as i32;
+    let oh = overlay.height as i32;
+    let lx = window.rect.x.saturating_sub(overlay.x);
+    let ly = window.rect.y.saturating_sub(overlay.y);
+    let right = lx.saturating_add(window.rect.width as i32);
+    let bottom = ly.saturating_add(window.rect.height as i32);
+    if right <= 0 || bottom <= 0 || lx >= ow || ly >= oh {
+        return None;
+    }
+    Some(WindowInfo {
+        id: window.id,
+        rect: sim::RectI::new(lx, ly, window.rect.width, window.rect.height),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -291,5 +319,32 @@ mod tests {
         let fake = fake_monitor_rect(&primary);
         assert_eq!(fake.x, -1800);
         assert_eq!(fake.y, -120);
+    }
+
+    #[test]
+    fn translate_to_overlay_shifts_and_culls_windows() {
+        let right = rect(1920, 0, 1920, 1080, 1.0);
+        let on_left = WindowInfo {
+            id: 1,
+            rect: sim::RectI::new(100, 200, 400, 300),
+        };
+        assert_eq!(translate_to_overlay(&right, &on_left), None);
+
+        let on_right = WindowInfo {
+            id: 2,
+            rect: sim::RectI::new(2020, 150, 500, 300),
+        };
+        let shifted = translate_to_overlay(&right, &on_right).unwrap();
+        assert_eq!(shifted.rect.x, 100);
+        assert_eq!(shifted.rect.y, 150);
+
+        let negative = rect(-1920, -200, 1920, 1080, 1.25);
+        let on_neg = WindowInfo {
+            id: 3,
+            rect: sim::RectI::new(-1800, -100, 300, 200),
+        };
+        let shifted_neg = translate_to_overlay(&negative, &on_neg).unwrap();
+        assert_eq!(shifted_neg.rect.x, 120);
+        assert_eq!(shifted_neg.rect.y, 100);
     }
 }

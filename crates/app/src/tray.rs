@@ -40,9 +40,11 @@ impl TrayMenu {
         effects.append(&rain)?;
 
         let intensity = Submenu::new("Intensity", true);
-        let low = CheckMenuItem::new("Low", true, true, None);
-        let medium = CheckMenuItem::new("Medium", true, false, None);
-        let high = CheckMenuItem::new("High", true, false, None);
+        let current_intensity: Intensity = settings.intensity.into();
+        let low = CheckMenuItem::new("Low", true, current_intensity == Intensity::Low, None);
+        let medium =
+            CheckMenuItem::new("Medium", true, current_intensity == Intensity::Medium, None);
+        let high = CheckMenuItem::new("High", true, current_intensity == Intensity::High, None);
         intensity.append(&low)?;
         intensity.append(&medium)?;
         intensity.append(&high)?;
