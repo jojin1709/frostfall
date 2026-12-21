@@ -7,7 +7,10 @@ use std::time::{Duration, Instant};
 
 use winit::window::Window;
 
-use crate::{FullscreenDetector, OverlayHost, TrackedWindow, WindowRect, WindowTracker};
+use crate::{
+    CursorProvider, FullscreenDetector, OverlayHost, TrackedWindow, WallpaperSetter, WindowRect,
+    WindowTracker,
+};
 
 pub struct WinOverlayHost;
 
@@ -435,6 +438,71 @@ fn rect_from_dwm(rect: windows::Win32::Foundation::RECT) -> WindowRect {
         width: (rect.right - rect.left).max(0) as u32,
         height: (rect.bottom - rect.top).max(0) as u32,
     }
+}
+
+// ---------------------------------------------------------------------------
+// Cursor provider, wallpaper setter & reduce-motion
+// ---------------------------------------------------------------------------
+
+pub struct WinCursorProvider;
+
+impl CursorProvider for WinCursorProvider {
+    fn cursor_pos(&self) -> Option<(i32, i32)> {
+        use windows::Win32::Foundation::POINT;
+        use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
+        let mut pt = POINT::default();
+        // SAFETY: `pt` is a valid stack-allocated POINT written by GetCursorPos.
+        unsafe { GetCursorPos(&mut pt).ok().map(|()| (pt.x, pt.y)) }
+    }
+}
+
+pub struct WinWallpaperSetter;
+
+impl WallpaperSetter for WinWallpaperSetter {
+    fn set_wallpaper(&self, path: &std::path::Path) -> Result<(), String> {
+        use std::os::windows::ffi::OsStrExt;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            SystemParametersInfoW, SPIF_SENDWININICHANGE, SPIF_UPDATEINIFILE, SPI_SETDESKWALLPAPER,
+        };
+        if !path.is_file() {
+            return Err(format!("wallpaper file does not exist: {}", path.display()));
+        }
+        let wide: Vec<u16> = path
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect();
+        // SAFETY: `wide` is a valid NUL-terminated UTF-16 string that lives
+        // for the entire SystemParametersInfoW call.
+        unsafe {
+            SystemParametersInfoW(
+                SPI_SETDESKWALLPAPER,
+                0,
+                Some(wide.as_ptr().cast_mut().cast()),
+                SPIF_UPDATEINIFILE | SPIF_SENDWININICHANGE,
+            )
+            .map_err(|e| format!("failed to set wallpaper: {e}"))
+        }
+    }
+}
+
+/// Reads Windows "Animation effects" preference (`SPI_GETCLIENTAREAANIMATION`).
+pub fn reduce_motion() -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        SystemParametersInfoW, SPI_GETCLIENTAREAANIMATION, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
+    };
+    let mut enabled: i32 = 1;
+    // SAFETY: writes one 4-byte BOOL into `enabled`.
+    let ok = unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            Some((&mut enabled as *mut i32).cast()),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+        .is_ok()
+    };
+    ok && enabled == 0
 }
 
 #[cfg(test)]

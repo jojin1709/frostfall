@@ -14,7 +14,10 @@ use std::time::{Duration, Instant};
 
 use winit::window::{Window, WindowAttributes};
 
-use crate::{FullscreenDetector, OverlayHost, TrackedWindow, WindowRect, WindowTracker};
+use crate::{
+    CursorProvider, FullscreenDetector, OverlayHost, TrackedWindow, WallpaperSetter, WindowRect,
+    WindowTracker,
+};
 
 /// Window layer of normal application windows on macOS.
 pub const LAYER_NORMAL: i64 = 0;
@@ -220,6 +223,46 @@ pub fn scale_rect(rect: WindowRect, scale: f64) -> WindowRect {
         width: (rect.width as f64 * s).round().max(0.0) as u32,
         height: (rect.height as f64 * s).round().max(0.0) as u32,
     }
+}
+
+/// Cursor position provider on macOS (stub returns `None` until NSEvent query
+/// is wired; never installs global event taps).
+pub struct MacCursorProvider;
+
+impl CursorProvider for MacCursorProvider {
+    fn cursor_pos(&self) -> Option<(i32, i32)> {
+        None
+    }
+}
+
+/// Sets the macOS desktop picture via `osascript` Finder AppleScript.
+pub struct MacWallpaperSetter;
+
+impl WallpaperSetter for MacWallpaperSetter {
+    fn set_wallpaper(&self, path: &std::path::Path) -> Result<(), String> {
+        if !path.is_file() {
+            return Err(format!("wallpaper file does not exist: {}", path.display()));
+        }
+        let escaped = path.to_string_lossy().replace('"', "\\\"");
+        let script = format!(
+            "tell application \"Finder\" to set desktop picture to POSIX file \"{escaped}\""
+        );
+        let status = std::process::Command::new("osascript")
+            .args(["-e", &script])
+            .status()
+            .map_err(|e| format!("failed to run osascript: {e}"))?;
+        if status.success() {
+            Ok(())
+        } else {
+            Err("osascript returned non-zero status".to_string())
+        }
+    }
+}
+
+/// macOS "Reduce motion" check (defaults to `false` until wired to
+/// `NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion`).
+pub fn reduce_motion() -> bool {
+    false
 }
 
 #[cfg(target_os = "macos")]

@@ -4,7 +4,9 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use winit::window::{Window, WindowAttributes};
 
-use crate::{FullscreenDetector, OverlayHost, TrackedWindow, WindowTracker};
+use crate::{
+    CursorProvider, FullscreenDetector, OverlayHost, TrackedWindow, WallpaperSetter, WindowTracker,
+};
 
 /// Counts how often the overlay window was prepared.
 #[derive(Default)]
@@ -78,6 +80,49 @@ impl WindowTracker for FakeWindowTracker {
     }
 }
 
+/// Scriptable fake cursor provider.
+#[derive(Default)]
+pub struct FakeCursorProvider {
+    pos: Option<(i32, i32)>,
+}
+
+impl FakeCursorProvider {
+    pub fn new(pos: Option<(i32, i32)>) -> Self {
+        Self { pos }
+    }
+}
+
+impl CursorProvider for FakeCursorProvider {
+    fn cursor_pos(&self) -> Option<(i32, i32)> {
+        self.pos
+    }
+}
+
+/// Records wallpaper paths set during tests.
+#[derive(Default)]
+pub struct FakeWallpaperSetter {
+    last: std::sync::Mutex<Option<std::path::PathBuf>>,
+}
+
+impl FakeWallpaperSetter {
+    pub fn last_path(&self) -> Option<std::path::PathBuf> {
+        self.last.lock().ok().and_then(|g| g.clone())
+    }
+}
+
+impl WallpaperSetter for FakeWallpaperSetter {
+    fn set_wallpaper(&self, path: &std::path::Path) -> Result<(), String> {
+        if !path.as_os_str().is_empty() {
+            if let Ok(mut g) = self.last.lock() {
+                *g = Some(path.to_path_buf());
+            }
+            Ok(())
+        } else {
+            Err("wallpaper path is empty".to_string())
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -106,5 +151,15 @@ mod tests {
         assert!(!detector.fullscreen_active());
         detector.set(true);
         assert!(detector.fullscreen_active());
+    }
+
+    #[test]
+    fn fake_cursor_and_wallpaper_work() {
+        let cursor = FakeCursorProvider::new(Some((120, 240)));
+        assert_eq!(cursor.cursor_pos(), Some((120, 240)));
+        let wp = FakeWallpaperSetter::default();
+        assert!(wp.set_wallpaper(std::path::Path::new("winter.png")).is_ok());
+        assert_eq!(wp.last_path(), Some(std::path::PathBuf::from("winter.png")));
+        assert!(wp.set_wallpaper(std::path::Path::new("")).is_err());
     }
 }

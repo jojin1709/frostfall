@@ -16,7 +16,10 @@ mod mac;
 #[cfg(target_os = "windows")]
 mod win;
 
-pub use fake::{FakeFullscreenDetector, FakeOverlayHost, FakeWindowTracker};
+pub use fake::{
+    FakeCursorProvider, FakeFullscreenDetector, FakeOverlayHost, FakeWallpaperSetter,
+    FakeWindowTracker,
+};
 
 /// Applies the native styles an overlay window needs (click-through,
 /// no-activate, tool window, ...). Idempotent; called after creation and on
@@ -60,6 +63,18 @@ pub struct TrackedWindow {
 /// Privacy rule: implementations must never read window titles or content.
 pub trait WindowTracker {
     fn snapshot(&mut self) -> Vec<TrackedWindow>;
+}
+
+/// Polling cursor position provider (NO global hooks).
+/// Used only when fireflies are enabled so they gently drift toward a still
+/// pointer.
+pub trait CursorProvider {
+    fn cursor_pos(&self) -> Option<(i32, i32)>;
+}
+
+/// Sets the desktop wallpaper to an image file.
+pub trait WallpaperSetter {
+    fn set_wallpaper(&self, path: &std::path::Path) -> Result<(), String>;
 }
 
 /// The real overlay host for this OS.
@@ -107,6 +122,54 @@ pub fn window_tracker() -> Box<dyn WindowTracker> {
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {
         Box::new(fake::FakeWindowTracker::default())
+    }
+}
+
+/// The real cursor provider for this OS (polling only, no global hooks).
+pub fn cursor_provider() -> Box<dyn CursorProvider> {
+    #[cfg(target_os = "windows")]
+    {
+        Box::new(win::WinCursorProvider)
+    }
+    #[cfg(target_os = "macos")]
+    {
+        Box::new(mac::MacCursorProvider)
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        Box::new(fake::FakeCursorProvider::default())
+    }
+}
+
+/// The real wallpaper setter for this OS.
+pub fn wallpaper_setter() -> Box<dyn WallpaperSetter> {
+    #[cfg(target_os = "windows")]
+    {
+        Box::new(win::WinWallpaperSetter)
+    }
+    #[cfg(target_os = "macos")]
+    {
+        Box::new(mac::MacWallpaperSetter)
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        Box::new(fake::FakeWallpaperSetter::default())
+    }
+}
+
+/// Whether the OS "Reduce motion" accessibility preference is enabled.
+pub fn reduce_motion() -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        win::reduce_motion()
+    }
+    #[cfg(target_os = "macos")]
+    {
+        mac::reduce_motion()
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        false
     }
 }
 
