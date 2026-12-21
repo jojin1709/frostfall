@@ -19,7 +19,7 @@ pub fn render_sprites_to_rgba(
     anyhow::ensure!(width > 0 && height > 0, "texture size must be nonzero");
 
     let format = wgpu::TextureFormat::Rgba8Unorm;
-    let renderer = QuadRenderer::new(&gpu.device, &gpu.queue, format, atlas);
+    let mut renderer = QuadRenderer::new(&gpu.device, &gpu.queue, format, atlas);
     renderer.write_globals(&gpu.queue, width as f32, height as f32);
     renderer.upload_sprites(&gpu.queue, atlas, sprites);
 

@@ -75,6 +75,8 @@ pub struct QuadRenderer {
     globals: wgpu::Buffer,
     vertex_buffer: wgpu::Buffer,
     instance_buffer: wgpu::Buffer,
+    /// Reusable scratch buffer so per-frame uploads never allocate.
+    instances: Vec<Instance>,
     capacity: usize,
 }
 
@@ -303,6 +305,7 @@ impl QuadRenderer {
             globals,
             vertex_buffer,
             instance_buffer,
+            instances: Vec::with_capacity(MAX_INSTANCES),
             capacity: MAX_INSTANCES,
         }
     }
@@ -317,18 +320,22 @@ impl QuadRenderer {
     }
 
     /// Convert simulation sprites into GPU instances and upload them.
-    pub fn upload_sprites(&self, queue: &wgpu::Queue, atlas: &Atlas, sprites: &[Sprite]) {
+    pub fn upload_sprites(&mut self, queue: &wgpu::Queue, atlas: &Atlas, sprites: &[Sprite]) {
         let count = sprites.len().min(self.capacity);
-        let mut instances = Vec::with_capacity(count);
+        self.instances.clear();
         for s in &sprites[..count] {
-            instances.push(Instance {
+            self.instances.push(Instance {
                 pos: s.pos,
                 size: s.size,
                 alpha: s.alpha,
                 uv: atlas.sprite_uv(s.variant),
             });
         }
-        queue.write_buffer(&self.instance_buffer, 0, bytemuck::cast_slice(&instances));
+        queue.write_buffer(
+            &self.instance_buffer,
+            0,
+            bytemuck::cast_slice(&self.instances),
+        );
     }
 
     /// Record the draw for `count` instances into an existing pass.
@@ -342,7 +349,7 @@ impl QuadRenderer {
 
     /// Upload, draw and present one frame of sprites on a window surface.
     pub fn present(
-        &self,
+        &mut self,
         gpu: &crate::gpu::Gpu,
         surface: &wgpu::Surface<'_>,
         config: &wgpu::SurfaceConfiguration,
