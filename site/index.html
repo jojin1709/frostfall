@@ -30,7 +30,7 @@
   .flake-ico{width:13px;height:13px}
 
   /* header */
-  header{position:sticky;top:0;z-index:50;background:rgba(253,251,250,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  header{position:sticky;top:0;z-index:50;background:rgba(253,251,250,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
   .nav{display:flex;align-items:center;justify-content:space-between;height:64px;width:min(1072px,calc(100% - 40px));margin-inline:auto;margin-top:4px}
   .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px;letter-spacing:-.01em}
   .brand img{width:32px;height:32px;border-radius:8px}
@@ -41,6 +41,10 @@
   .nav-right{display:flex;gap:10px;align-items:center}
   .btn-dl{background:var(--red-soft);color:var(--red);font-weight:600;font-size:14.5px;padding:10px 16px;border-radius:999px;transition:background .2s}
   .btn-dl:hover{background:#f7d9dc}
+  .btn-audio{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:9px 12px;font-size:13px;font-weight:600;background:#fff;color:var(--ink);transition:background .2s,border-color .2s,color .2s}
+  .btn-audio:hover{background:var(--card)}
+  .btn-audio[aria-pressed="true"]{background:var(--red-soft);border-color:#f2c4c8;color:var(--red)}
+  .btn-audio svg{width:15px;height:15px;flex:none}
   .lang{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:9px 12px;font-size:13px;font-weight:600;background:#fff}
   .lang-wrap{position:relative}
   .lang-menu{position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.08);padding:6px;min-width:150px;z-index:70}
@@ -75,7 +79,7 @@
   .laptop-shell{background:linear-gradient(#f4f3f5,#ececef);border:1px solid #eceaec;border-radius:36px;padding:16px 20px 0;max-width:1120px;margin-inline:auto}
   .bezel{background:#101012;border-radius:26px 26px 0 0;padding:12px 12px 12px;box-shadow:0 30px 60px -30px rgba(30,20,60,.35)}
   .screen{position:relative;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:#1c1b3a url(./img/hero-night.png) center/cover;user-select:none;touch-action:none}
-  .menubar{position:absolute;inset:0 0 auto;height:22px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;color:#fff;font-size:10px;background:rgba(10,10,30,.35);backdrop-filter:blur(8px);z-index:4}
+  .menubar{position:absolute;inset:0 0 auto;height:22px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;color:#fff;font-size:10px;background:rgba(10,10,30,.52);z-index:4}
   .menubar span{margin-right:12px}
   .menubar b{margin-right:12px}
   #snow{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
@@ -83,7 +87,7 @@
   .watch:hover{transform:translate(-50%,-50%) scale(1.04)}
   .watch.hide{opacity:0;pointer-events:none}
   .play{width:0;height:0;border-left:14px solid var(--red);border-top:9px solid transparent;border-bottom:9px solid transparent;border-radius:2px}
-  .finder{position:absolute;left:30%;top:28%;width:38%;height:42%;background:rgba(30,30,40,.86);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.15);border-radius:10px;z-index:2;cursor:grab;opacity:0;transform:scale(.92);transition:opacity .4s,transform .4s;color:#e9e9ef;font-size:11px;display:flex;flex-direction:column;overflow:hidden}
+  .finder{position:absolute;left:30%;top:28%;width:38%;height:42%;background:rgba(28,28,38,.94);border:1px solid rgba(255,255,255,.15);border-radius:10px;z-index:2;cursor:grab;opacity:0;transform:scale(.92);transition:opacity .4s,transform .4s;color:#e9e9ef;font-size:11px;display:flex;flex-direction:column;overflow:hidden}
   .finder.on{opacity:1;transform:none}
   .finder:active{cursor:grabbing}
   .finder .bar{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
@@ -97,7 +101,7 @@
   .folder i::before{content:"";position:absolute;left:0;top:-4px;width:14px;height:6px;background:#5ab0ff;border-radius:3px 3px 0 0}
   .hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);background:#fff;color:var(--ink);font-weight:700;font-size:12px;padding:4px 10px;border-radius:4px;z-index:5;opacity:0;transition:opacity .4s;white-space:nowrap}
   .hint.on{opacity:1}
-  .dock{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:6px;padding:6px 8px;background:rgba(255,255,255,.18);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.25);border-radius:14px;z-index:4}
+  .dock{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:6px;padding:6px 8px;background:rgba(255,255,255,.26);border:1px solid rgba(255,255,255,.3);border-radius:14px;z-index:4}
   .dock::before{content:"";position:absolute;left:4px;right:4px;top:-5px;height:7px;background:#fff;border-radius:8px 8px 3px 3px;box-shadow:0 -1px 3px rgba(255,255,255,.6)}
   .app{width:30px;height:30px;border-radius:8px}
   .sep{width:1px;background:rgba(255,255,255,.35);margin:2px 3px}
@@ -124,7 +128,9 @@
   .reel:hover img{transform:scale(1.08)}
   .reel canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
   .cap{position:absolute;left:12%;right:8%;top:26%;background:#fff;color:#000;font-weight:800;font-size:13px;padding:5px 8px;border-radius:3px;line-height:1.25;width:fit-content}
-  .mute{position:absolute;right:12px;bottom:12px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+  .mute{position:absolute;right:12px;bottom:12px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;z-index:3;transition:background .2s,transform .2s}
+  .mute:hover{background:rgba(184,32,46,.9);transform:scale(1.06)}
+  .mute[aria-pressed="true"]{background:var(--red)}
   .mute svg{width:16px;height:16px;color:#fff}
   .arrow{position:absolute;top:calc(50% - 32px);width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.15);display:flex;align-items:center;justify-content:center;z-index:2;transition:transform .2s}
   .arrow:hover{transform:scale(1.06)}
@@ -336,10 +342,15 @@
       <a href="#wallpapers">Wallpapers</a>
       <a href="#pricing">Pricing</a>
       <a href="#faq">FAQ</a>
-      <a href="https://github.com/jojin1709/frostfall">GitHub</a>
-      
+      <a href="https://github.com/jojin1709/frostfall" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://www.linkedin.com/in/jojin-john/" target="_blank" rel="noopener">LinkedIn</a>
     </div>
     <div class="nav-right">
+      <button class="btn-audio" id="audioBtn" type="button" aria-pressed="false" aria-label="Toggle Christmas music">
+        <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg>
+        <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" hidden><path d="M11 5 6 9H2v6h4l5 4zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <span class="audio-label">Audio</span>
+      </button>
       <a href="#pricing" class="btn-dl">Download</a>
       <div class="lang-wrap">
         <button class="lang" id="langBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu" aria-label="Language: English"><span class="flag" aria-hidden="true"></span>EN
@@ -427,8 +438,8 @@
           <p>Grow up to three Christmas trees and hang baubles, lights and candy canes on them, with a star on top. Roll snowmen and put them on your windows. It all stays where you leave it.</p>
         </div>
         <div class="media">
-          <div class="phone"><img src="./img/christmas.png" alt="A snowy cabin with string lights and a red bauble swinging from a branch"><span class="bauble" aria-hidden="true"></span><canvas data-fx="snow" aria-hidden="true"></canvas>
-            <span class="mute" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg></span></div>
+          <div class="phone"><img src="./img/christmas.png" alt="A snowy cabin with string lights and a red bauble swinging from a branch" loading="lazy" decoding="async"><span class="bauble" aria-hidden="true"></span><canvas data-fx="snow" aria-hidden="true"></canvas>
+            <button type="button" class="mute" data-audio-toggle aria-pressed="false" aria-label="Toggle Christmas audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg></button></div>
         </div>
       </div>
 
@@ -481,7 +492,7 @@
 
   <section id="wallpapers" class="wrap">
     <div class="sh reveal" style="padding-top:120px">
-      <h2>17 wallpapers that match.<br><span class="g">Set in one click, on every screen.</span></h2>
+      <h2>9 wallpapers that match.<br><span class="g">Set in one click, on every screen.</span></h2>
     </div>
     <div class="seg-row">
       <div class="seg" id="seg" role="group" aria-label="Time of day"></div>
@@ -531,16 +542,17 @@
       <a href="#top" class="brand"><img src="./img/logo.png" alt="">Frostfall</a>
       <p>Snow, snowmen and Christmas on your desktop.</p>
       <div class="soc">
-        <a href="#top" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg></a>
-        <a href="#top" aria-label="TikTok"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 3c.3 2.3 1.7 3.8 4 4v3c-1.5 0-2.8-.4-4-1.2v6.4A6 6 0 1 1 10.5 9v3.2a2.9 2.9 0 1 0 2.9 2.9V3z"/></svg></a>
-        <a href="#top" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 8.2a3 3 0 0 0-2.1-2.1C18 5.6 12 5.6 12 5.6s-6 0-7.9.5A3 3 0 0 0 2 8.2 31 31 0 0 0 1.6 12 31 31 0 0 0 2 15.8a3 3 0 0 0 2.1 2.1c1.9.5 7.9.5 7.9.5s6 0 7.9-.5a3 3 0 0 0 2.1-2.1c.3-1.2.4-2.5.4-3.8s-.1-2.6-.4-3.8zM10 15V9l5.2 3z"/></svg></a>
+        <a href="https://www.linkedin.com/in/jojin-john/" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3A2 2 0 0 1 21 5v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg></a>
+        <a href="https://github.com/jojin1709/frostfall" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z"/></svg></a>
+        <a href="https://github.com/sponsors/jojin1709" target="_blank" rel="noopener" aria-label="Sponsor on GitHub" title="Sponsor"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></a>
+        <a href="mailto:jojinn1709@gmail.com" aria-label="Email Jojin John" title="Email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></a>
       </div>
-      <p class="copy">&copy; 2026 · Made by Jojin John</p>
+      <p class="copy">&copy; 2026 · Made by <a href="https://www.linkedin.com/in/jojin-john/" target="_blank" rel="noopener" style="text-decoration:underline">Jojin John</a></p>
     </div>
     <div class="fcol"><h4>PRODUCT</h4><ul>
-      <li><a href="#effects">Snow on Windows 11</a></li><li><a href="#effects">Christmas app for PC</a></li><li><a href="#effects">Age of Christmas</a></li><li><a href="#faq">How to install</a></li><li><a href="#faq">Is Frostfall safe?</a></li><li><a href="#faq">Is it free?</a></li><li><a href="#effects">Frostfall alternatives</a></li><li><a href="#wallpapers">Christmas wallpapers</a></li><li><a href="#effects">Best snow apps for Windows</a></li><li><a href="https://github.com/jojin1709/frostfall">GitHub</a></li></ul></div>
-    <div class="fcol"><h4>HELP &amp; LEGAL</h4><ul>
-      <li><a href="#faq">Help</a></li><li><a href="#faq">Privacy Policy</a></li><li><a href="#faq">Terms of Use</a></li><li><a href="#top" id="cookieLink">Cookie settings</a></li></ul></div>
+      <li><a href="#effects">Snow on Windows 11</a></li><li><a href="#effects">Christmas app for Mac &amp; PC</a></li><li><a href="#effects">Age of Christmas</a></li><li><a href="#wallpapers">Seasonal wallpapers</a></li><li><a href="#pricing">Download Free</a></li><li><a href="https://github.com/jojin1709/frostfall/releases/latest" target="_blank" rel="noopener">Releases</a></li><li><a href="https://github.com/jojin1709/frostfall" target="_blank" rel="noopener">GitHub Repo</a></li></ul></div>
+    <div class="fcol"><h4>CONNECT &amp; HELP</h4><ul>
+      <li><a href="https://www.linkedin.com/in/jojin-john/" target="_blank" rel="noopener">LinkedIn</a></li><li><a href="https://github.com/sponsors/jojin1709" target="_blank" rel="noopener">Sponsor</a></li><li><a href="https://github.com/jojin1709/frostfall/issues" target="_blank" rel="noopener">Report a bug</a></li><li><a href="#faq">FAQ &amp; Help</a></li><li><a href="#top" id="cookieLink">Cookie settings</a></li></ul></div>
   </div>
 </footer>
 
@@ -570,33 +582,37 @@ tick(); setInterval(tick, 30000);
 
 /* canvas helper */
 function fitCanvas(c) {
-  const r = c.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
-  c.width = r.width * dpr; c.height = r.height * dpr;
+  const r = c.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 1.5);
+  c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr));
   const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return { ctx, w: r.width, h: r.height };
 }
 
-/* ===== Laptop snow with piling + flinging ===== */
+/* ===== Laptop snow with piling + flinging (30 FPS, paused offscreen) ===== */
 (() => {
   const screen = $('#screen'), canvas = $('#snow'), win = $('#finder'), hint = $('#hint');
-  let S = fitCanvas(canvas), flakes = [], loose = [], rate = 0.6, running = true;
+  let S = fitCanvas(canvas), flakes = [], loose = [], rate = 0.55, running = false, rafId = 0, lastDraw = 0;
   const BIN = 4; let pile = [];
   const winRect = () => { const s = screen.getBoundingClientRect(), r = win.getBoundingClientRect(); return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }; };
   const resetPile = () => { pile = new Array(Math.ceil(win.offsetWidth / BIN)).fill(0); };
   resetPile();
   new ResizeObserver(() => { S = fitCanvas(canvas); resetPile(); }).observe(screen);
+  new IntersectionObserver(([en]) => {
+    running = en.isIntersecting && !reduce;
+    if (running && !rafId) rafId = requestAnimationFrame(frame);
+  }, { rootMargin: '120px 0px' }).observe(screen);
 
-  const spawn = () => flakes.push({ x: Math.random() * S.w, y: -5, r: Math.random() * 2 + .8, vy: Math.random() * .6 + .5, ph: Math.random() * 6.28 });
+  const spawn = () => { if (flakes.length < 180) flakes.push({ x: Math.random() * S.w, y: -5, r: Math.random() * 2 + .8, vy: Math.random() * .8 + .7, ph: Math.random() * 6.28 }); };
 
   $('#watch').addEventListener('click', e => {
-    e.currentTarget.classList.add('hide'); rate = 3.2;
+    e.currentTarget.classList.add('hide'); rate = 2.4;
     win.classList.add('on'); setTimeout(() => hint.classList.add('on'), 2500);
   });
 
   /* drag window */
   let drag = null, lastX = 0, lastY = 0, vx = 0, vy = 0;
   win.addEventListener('pointerdown', e => {
-    const r = winRect(); drag = { dx: e.clientX - win.getBoundingClientRect().left, dy: e.clientY - win.getBoundingClientRect().top };
+    drag = { dx: e.clientX - win.getBoundingClientRect().left, dy: e.clientY - win.getBoundingClientRect().top };
     lastX = e.clientX; lastY = e.clientY; win.setPointerCapture(e.pointerId); hint.classList.remove('on');
   });
   win.addEventListener('pointermove', e => {
@@ -614,12 +630,16 @@ function fitCanvas(c) {
   function fling(dvx, dvy) {
     const r = winRect();
     pile.forEach((hgt, i) => {
-      for (let k = 0; k < hgt / 1.6; k++) loose.push({ x: r.x + i * BIN + Math.random() * BIN, y: r.y - Math.random() * hgt, vx: -dvx * (.3 + Math.random() * .5) + (Math.random() - .5) * 2, vy: -Math.abs(dvy) * .2 - Math.random() * 2, r: Math.random() * 1.8 + 1, life: 1 });
+      for (let k = 0; k < hgt / 2 && loose.length < 160; k++) loose.push({ x: r.x + i * BIN + Math.random() * BIN, y: r.y - Math.random() * hgt, vx: -dvx * (.3 + Math.random() * .5) + (Math.random() - .5) * 2, vy: -Math.abs(dvy) * .2 - Math.random() * 2, r: Math.random() * 1.8 + 1, life: 1 });
     });
     resetPile();
   }
 
-  function frame() {
+  function frame(ts) {
+    rafId = 0;
+    if (!running) return;
+    if (ts - lastDraw < 33) { rafId = requestAnimationFrame(frame); return; }
+    lastDraw = ts;
     const { ctx, w, h } = S;
     ctx.clearRect(0, 0, w, h);
     if (Math.random() < rate % 1) spawn();
@@ -627,91 +647,95 @@ function fitCanvas(c) {
     const on = win.classList.contains('on'), r = winRect();
     ctx.fillStyle = '#fff';
     for (let i = flakes.length - 1; i >= 0; i--) {
-      const f = flakes[i]; f.ph += .02; f.y += f.vy; f.x += Math.sin(f.ph) * .4;
+      const f = flakes[i]; f.ph += .03; f.y += f.vy; f.x += Math.sin(f.ph) * .45;
       if (on && !drag && f.x > r.x && f.x < r.x + r.w) {
         const bi = Math.floor((f.x - r.x) / BIN), top = r.y - (pile[bi] || 0);
-        if (f.y >= top && f.y < top + 4) { if (pile[bi] < 14) { pile[bi] += f.r * .5; if (bi > 0 && pile[bi] - pile[bi-1] > 2) pile[bi-1] += .3; if (bi < pile.length - 1 && pile[bi] - pile[bi+1] > 2) pile[bi+1] += .3; } flakes.splice(i, 1); continue; }
+        if (f.y >= top && f.y < top + 5) { if (pile[bi] < 14) { pile[bi] += f.r * .5; if (bi > 0 && pile[bi] - pile[bi-1] > 2) pile[bi-1] += .3; if (bi < pile.length - 1 && pile[bi] - pile[bi+1] > 2) pile[bi+1] += .3; } flakes.splice(i, 1); continue; }
       }
       if (f.y > h) { flakes.splice(i, 1); continue; }
       ctx.globalAlpha = .9; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill();
     }
-    /* pile on window */
+    /* pile on window (no shadowBlur for smooth FPS) */
     if (on && pile.some(v => v > .5)) {
-      ctx.globalAlpha = 1; ctx.beginPath(); ctx.moveTo(r.x + 4, r.y + 1);
+      ctx.globalAlpha = .95; ctx.beginPath(); ctx.moveTo(r.x + 4, r.y + 1);
       pile.forEach((v, i) => ctx.lineTo(r.x + i * BIN + BIN / 2, r.y - v + 1));
-      ctx.lineTo(r.x + r.w - 4, r.y + 1); ctx.closePath();
-      ctx.shadowColor = 'rgba(180,200,255,.6)'; ctx.shadowBlur = 4; ctx.fill(); ctx.shadowBlur = 0;
+      ctx.lineTo(r.x + r.w - 4, r.y + 1); ctx.closePath(); ctx.fill();
     }
     /* flung snow */
     for (let i = loose.length - 1; i >= 0; i--) {
-      const p = loose[i]; p.vy += .18; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.life -= .008;
+      const p = loose[i]; p.vy += .22; p.vx *= .98; p.x += p.vx; p.y += p.vy; p.life -= .016;
       if (p.y > h || p.life <= 0) { loose.splice(i, 1); continue; }
       ctx.globalAlpha = p.life; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill();
     }
     ctx.globalAlpha = 1;
-    if (running) requestAnimationFrame(frame);
+    rafId = requestAnimationFrame(frame);
   }
-  if (!reduce) requestAnimationFrame(frame);
 })();
 
-/* ===== Generic weather particles ===== */
+/* ===== Generic weather particles (30 FPS, paused offscreen) ===== */
 const FX = {
-  snow:   { n: 70, init: p => Object.assign(p, { r: Math.random()*2+1, vy: Math.random()*.6+.4, vx: 0 }), color: () => 'rgba(255,255,255,.9)' },
-  leaves: { n: 26, init: p => Object.assign(p, { r: Math.random()*4+4, vy: Math.random()*.6+.5, vx: Math.random()*.6-.3, rot: Math.random()*6, c: ['#e8742a','#d9481f','#f2a93b','#b6421c'][Math.random()*4|0] }) },
-  stars:  { n: 5,  init: p => Object.assign(p, { x: Math.random()*p.w*1.2, y: -Math.random()*p.h*.6, vx: -(Math.random()*3+3), vy: Math.random()*2+2, len: Math.random()*40+30 }) },
-  rain:   { n: 90, init: p => Object.assign(p, { vy: Math.random()*4+7, vx: -1, len: Math.random()*10+8 }) },
-  sakura: { n: 30, init: p => Object.assign(p, { r: Math.random()*3+3, vy: Math.random()*.5+.4, vx: Math.random()*.5+.2, rot: Math.random()*6 }) },
-  fireflies: { n: 34, init: p => Object.assign(p, { y: Math.random()*p.h, vx: Math.random()-.5, vy: Math.random()-.5, ph: Math.random()*6 }) },
+  snow:   { n: 45, init: p => Object.assign(p, { r: Math.random()*2+1, vy: Math.random()*.9+.7, vx: 0 }), color: () => 'rgba(255,255,255,.9)' },
+  leaves: { n: 18, init: p => Object.assign(p, { r: Math.random()*4+4, vy: Math.random()*.9+.7, vx: Math.random()*.6-.3, rot: Math.random()*6, c: ['#e8742a','#d9481f','#f2a93b','#b6421c'][Math.random()*4|0] }) },
+  stars:  { n: 4,  init: p => Object.assign(p, { x: Math.random()*p.w*1.2, y: -Math.random()*p.h*.6, vx: -(Math.random()*3.5+3.5), vy: Math.random()*2.5+2.5, len: Math.random()*36+26 }) },
+  rain:   { n: 55, init: p => Object.assign(p, { vy: Math.random()*5+9, vx: -1.2, len: Math.random()*10+8 }) },
+  sakura: { n: 22, init: p => Object.assign(p, { r: Math.random()*3+3, vy: Math.random()*.7+.6, vx: Math.random()*.5+.2, rot: Math.random()*6 }) },
+  fireflies: { n: 20, init: p => Object.assign(p, { y: Math.random()*p.h, vx: Math.random()-.5, vy: Math.random()-.5, ph: Math.random()*6 }) },
 };
 function runFx(canvas, type) {
-  let S = fitCanvas(canvas), parts = [], mouse = null, active = false, splashes = [], flash = 0;
+  let S = fitCanvas(canvas), parts = [], mouse = null, active = false, rafId = 0, lastDraw = 0, splashes = [], flash = 0;
   const host = canvas.parentElement;
   new ResizeObserver(() => S = fitCanvas(canvas)).observe(host);
   host.addEventListener('pointermove', e => { const r = host.getBoundingClientRect(); mouse = { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }; });
   host.addEventListener('pointerleave', () => mouse = null);
-  const make = (fresh) => { const p = { w: S.w, h: S.h, x: Math.random()*S.w, y: fresh ? Math.random()*S.h : -10 }; FX[type].init(p); if (type==='stars' && !fresh) {} return p; };
+  const make = (fresh) => { const p = { w: S.w, h: S.h, x: Math.random()*S.w, y: fresh ? Math.random()*S.h : -10 }; FX[type].init(p); return p; };
   for (let i = 0; i < FX[type].n; i++) parts.push(make(true));
-  new IntersectionObserver(([en]) => { active = en.isIntersecting; if (active) requestAnimationFrame(loop); }).observe(canvas);
-  function loop() {
+  new IntersectionObserver(([en]) => {
+    active = en.isIntersecting;
+    if (active && !rafId) rafId = requestAnimationFrame(loop);
+  }, { rootMargin: '60px 0px' }).observe(canvas);
+  function loop(ts) {
+    rafId = 0;
+    if (!active) return;
+    if (ts - lastDraw < 33) { rafId = requestAnimationFrame(loop); return; }
+    lastDraw = ts;
     const { ctx, w, h } = S; ctx.clearRect(0, 0, w, h);
-    if (type === 'rain' && Math.random() < .003) flash = 1;
-    if (flash > 0) { ctx.fillStyle = `rgba(220,230,255,${flash*.35})`; ctx.fillRect(0,0,w,h); flash -= .05; }
+    if (type === 'rain' && Math.random() < .004) flash = 1;
+    if (flash > 0) { ctx.fillStyle = `rgba(220,230,255,${flash*.28})`; ctx.fillRect(0,0,w,h); flash -= .08; }
     parts.forEach((p, i) => {
-      if (mouse && type !== 'fireflies' && type !== 'stars') { const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy); if (d < 50) { p.vx += dx / d * .4; p.vy += dy / d * .1; } }
-      if (type === 'snow') { p.x += Math.sin((p.y + i) * .02) * .3 + p.vx; p.vx *= .95; p.y += p.vy; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill(); }
+      if (mouse && type !== 'fireflies' && type !== 'stars') { const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy); if (d > 1 && d < 50) { p.vx += dx / d * .4; p.vy += dy / d * .1; } }
+      if (type === 'snow') { p.x += Math.sin((p.y + i) * .02) * .35 + p.vx; p.vx *= .94; p.y += p.vy; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill(); }
       else if (type === 'leaves' || type === 'sakura') {
-        p.rot += .03; p.x += p.vx + Math.sin(p.rot) * .6; p.vx = p.vx * .98 + (type==='sakura' ? .006 : 0); p.y += p.vy;
+        p.rot += .045; p.x += p.vx + Math.sin(p.rot) * .7; p.vx = p.vx * .98 + (type==='sakura' ? .008 : 0); p.y += p.vy;
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = type === 'leaves' ? p.c : '#f7b6c9';
         ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * .55, 0, 0, 6.28); ctx.fill(); ctx.restore();
       }
       else if (type === 'rain') {
         p.x += p.vx; p.y += p.vy; ctx.strokeStyle = 'rgba(190,210,255,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 1.5, p.y - p.len); ctx.stroke();
-        if (p.y > h - Math.random() * 30) { splashes.push({ x: p.x, y: p.y, r: 1, a: .7 }); parts[i] = make(false); }
+        if (p.y > h - Math.random() * 30) { if (splashes.length < 40) splashes.push({ x: p.x, y: p.y, r: 1, a: .7 }); parts[i] = make(false); }
       }
       else if (type === 'stars') {
         p.x += p.vx; p.y += p.vy;
-        const g = ctx.createLinearGradient(p.x, p.y, p.x - p.vx * p.len / 5, p.y - p.vy * p.len / 5);
-        g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.strokeStyle = g; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * p.len / 5, p.y - p.vy * p.len / 5); ctx.stroke();
-        if (p.y > h * (.5 + Math.random() * .5) || p.x < 0) { for (let k = 0; k < 12; k++) splashes.push({ x: p.x, y: p.y, vx: Math.random()*4-2, vy: Math.random()*4-2, a: 1, spark: 1 }); parts[i] = make(false); parts[i].x = Math.random()*w*1.2; }
+        ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * p.len / 5, p.y - p.vy * p.len / 5); ctx.stroke();
+        if (p.y > h * (.5 + Math.random() * .5) || p.x < 0) { for (let k = 0; k < 8 && splashes.length < 50; k++) splashes.push({ x: p.x, y: p.y, vx: Math.random()*4-2, vy: Math.random()*4-2, a: 1, spark: 1 }); parts[i] = make(false); parts[i].x = Math.random()*w*1.2; }
       }
       else if (type === 'fireflies') {
-        p.ph += .05;
-        if (mouse && performance.now() - mouse.t > 250) { p.vx += (mouse.x - p.x) * .0008; p.vy += (mouse.y - p.y) * .0008; }
-        p.vx = (p.vx + (Math.random() - .5) * .1) * .97; p.vy = (p.vy + (Math.random() - .5) * .1) * .97; p.x += p.vx; p.y += p.vy;
+        p.ph += .08;
+        if (mouse && performance.now() - mouse.t > 250) { p.vx += (mouse.x - p.x) * .0012; p.vy += (mouse.y - p.y) * .0012; }
+        p.vx = (p.vx + (Math.random() - .5) * .12) * .96; p.vy = (p.vy + (Math.random() - .5) * .12) * .96; p.x += p.vx; p.y += p.vy;
         if (p.x < 0) p.x = w; if (p.x > w) p.x = 0; if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
-        const a = .5 + Math.sin(p.ph) * .5; const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 8);
-        g.addColorStop(0, `rgba(230,255,140,${a})`); g.addColorStop(1, 'rgba(230,255,140,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, 6.28); ctx.fill();
+        const a = .45 + Math.sin(p.ph) * .45;
+        ctx.fillStyle = `rgba(230,255,140,${a * .28})`; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, 6.28); ctx.fill();
+        ctx.fillStyle = `rgba(245,255,180,${a})`; ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, 6.28); ctx.fill();
       }
       if (type !== 'fireflies' && type !== 'stars' && (p.y > h + 10 || p.x > w + 20 || p.x < -20)) parts[i] = make(false);
     });
     for (let i = splashes.length - 1; i >= 0; i--) {
       const s = splashes[i];
-      if (s.spark) { s.x += s.vx; s.y += s.vy; s.a -= .03; ctx.fillStyle = `rgba(255,220,180,${s.a})`; ctx.fillRect(s.x, s.y, 2, 2); }
-      else { s.r += .6; s.a -= .05; ctx.strokeStyle = `rgba(200,220,255,${s.a})`; ctx.beginPath(); ctx.ellipse(s.x, s.y, s.r, s.r * .35, 0, 0, 6.28); ctx.stroke(); }
+      if (s.spark) { s.x += s.vx; s.y += s.vy; s.a -= .05; ctx.fillStyle = `rgba(255,220,180,${s.a})`; ctx.fillRect(s.x, s.y, 2, 2); }
+      else { s.r += .8; s.a -= .08; ctx.strokeStyle = `rgba(200,220,255,${s.a})`; ctx.beginPath(); ctx.ellipse(s.x, s.y, s.r, s.r * .35, 0, 0, 6.28); ctx.stroke(); }
       if (s.a <= 0) splashes.splice(i, 1);
     }
-    if (active) requestAnimationFrame(loop);
+    rafId = requestAnimationFrame(loop);
   }
 }
 
@@ -727,9 +751,9 @@ const reels = [
   ['sakura', 'petals resting on my windows', 'sakura'],
 ];
 $('#track').innerHTML = reels.map(([img, cap, fx]) => `
-  <div class="reel"><img src="./img/${img}.png" alt="" loading="lazy"><canvas data-fx="${fx}" aria-hidden="true"></canvas>
+  <div class="reel"><img src="./img/${img}.png" alt="" loading="lazy" decoding="async"><canvas data-fx="${fx}" aria-hidden="true"></canvas>
   <span class="cap">${cap}</span>
-  <span class="mute" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg></span></div>`).join('');
+  <button type="button" class="mute" data-audio-toggle aria-pressed="false" aria-label="Toggle Christmas audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg></button></div>`).join('');
 $('#prev').onclick = () => $('#track').scrollBy({ left: -500, behavior: 'smooth' });
 $('#next').onclick = () => $('#track').scrollBy({ left: 500, behavior: 'smooth' });
 
@@ -744,7 +768,7 @@ const weather = [
 ];
 $('#wgrid').innerHTML = weather.map(([t, s, d, img, fx]) => `
   <article class="wcard reveal"><h3>${t}<br><span class="g" style="color:var(--muted)">${s}</span></h3><p>${d}</p>
-  <div class="wimg"><img src="./img/${img}.png" alt="${t.replace('.', '')} effect over a painted wallpaper" loading="lazy"><canvas data-fx="${fx}" aria-hidden="true"></canvas></div></article>`).join('');
+  <div class="wimg"><img src="./img/${img}.png" alt="${t.replace('.', '')} effect over a painted wallpaper" loading="lazy" decoding="async"><canvas data-fx="${fx}" aria-hidden="true"></canvas></div></article>`).join('');
 
 if (!reduce) document.querySelectorAll('canvas[data-fx]').forEach(c => runFx(c, c.dataset.fx));
 
@@ -757,9 +781,9 @@ const times = {
 };
 const names = Object.keys(times);
 const wps = [['rain','Rain'],['christmas','Christmas'],['autumn','Autumn'],['winter','Winter'],['fireflies','Fireflies'],['spring','Spring'],['stars','Stars'],['sakura','Sakura'],['lake','Lake']];
-$('#wpgrid').innerHTML = wps.map(([img, n]) => `<figure class="reveal"><div class="im"><img src="./img/${img}.png" alt="${n} wallpaper" loading="lazy"></div><figcaption>${n}</figcaption></figure>`).join('');
+$('#wpgrid').innerHTML = wps.map(([img, n]) => `<figure class="reveal"><div class="im"><img src="./img/${img}.png" alt="${n} wallpaper" loading="lazy" decoding="async"></div><figcaption>${n}</figcaption></figure>`).join('');
 $('#seg').innerHTML = names.map(n => `<button aria-pressed="${n === 'Midday'}">${n}</button>`).join('');
-let cur = names.indexOf('Midday'), paused = false;
+let cur = names.indexOf('Midday'), paused = false, wpVisible = false;
 const setTime = i => {
   cur = i;
   [...$('#seg').children].forEach((b, j) => b.setAttribute('aria-pressed', j === i));
@@ -771,7 +795,8 @@ $('#pause').addEventListener('click', e => {
   e.currentTarget.querySelector('span').textContent = paused ? 'Play' : 'Pause';
   e.currentTarget.querySelector('svg').innerHTML = paused ? '<path d="M7 5l12 7-12 7z" fill="currentColor"/>' : '<path d="M8 5v14M16 5v14"/>';
 });
-if (!reduce) setInterval(() => { if (!paused) setTime((cur + 1) % names.length); }, 3000);
+new IntersectionObserver(([en]) => { wpVisible = en.isIntersecting; }, { rootMargin: '100px 0px' }).observe($('#wallpapers'));
+if (!reduce) setInterval(() => { if (!paused && wpVisible) setTime((cur + 1) % names.length); }, 3500);
 
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
 
@@ -828,9 +853,90 @@ $('#faqList').addEventListener('toggle', e => { if (e.target.open) document.quer
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 })();
 
-/* ===== Reveal on scroll ===== */
-const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
-document.querySelectorAll('.reveal').forEach((el, i) => { el.style.transitionDelay = (i % 3) * 80 + 'ms'; io.observe(el); });
+/* ===== Christmas music box audio (Web Audio API, zero external files) ===== */
+(() => {
+  const icoMuted = '<path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/>';
+  const icoPlaying = '<path d="M11 5 6 9H2v6h4l5 4zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/>';
+  // Jingle Bells chorus (freq Hz, beats)
+  const melody = [
+    [659.25,1],[659.25,1],[659.25,2],
+    [659.25,1],[659.25,1],[659.25,2],
+    [659.25,1],[783.99,1],[523.25,1.5],[587.33,0.5],[659.25,4],
+    [698.46,1],[698.46,1],[698.46,1.5],[698.46,0.5],
+    [698.46,1],[659.25,1],[659.25,1],[659.25,0.5],[659.25,0.5],
+    [659.25,1],[587.33,1],[587.33,1],[659.25,1],[587.33,2],[783.99,2],
+  ];
+  let ctx = null, playing = false, timer = 0, step = 0;
+
+  const syncUi = () => {
+    const headerBtn = $('#audioBtn');
+    if (headerBtn) {
+      headerBtn.setAttribute('aria-pressed', String(playing));
+      headerBtn.querySelector('.ico-off').hidden = playing;
+      headerBtn.querySelector('.ico-on').hidden = !playing;
+      headerBtn.querySelector('.audio-label').textContent = playing ? 'Playing' : 'Audio';
+    }
+    document.querySelectorAll('[data-audio-toggle]').forEach(b => {
+      b.setAttribute('aria-pressed', String(playing));
+      b.querySelector('svg').innerHTML = playing ? icoPlaying : icoMuted;
+    });
+  };
+
+  const playNote = (freq, durSec) => {
+    if (!ctx || !playing) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.09, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + durSec * 0.95);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + durSec);
+  };
+
+  const scheduleNext = () => {
+    if (!playing) return;
+    const [freq, beats] = melody[step % melody.length];
+    const durMs = beats * 280;
+    playNote(freq, durMs / 1000);
+    step = (step + 1) % melody.length;
+    timer = setTimeout(scheduleNext, durMs);
+  };
+
+  const toggle = () => {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ctx = new AC();
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    playing = !playing;
+    if (playing) {
+      scheduleNext();
+    } else {
+      clearTimeout(timer);
+    }
+    syncUi();
+  };
+
+  document.addEventListener('click', e => {
+    if (e.target.closest('#audioBtn') || e.target.closest('[data-audio-toggle]')) {
+      toggle();
+    }
+  });
+})();
+
+/* ===== Reveal on scroll (never leaves sections stuck hidden) ===== */
+const revealEls = [...document.querySelectorAll('.reveal')];
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+}), { threshold: 0.01, rootMargin: '100px 0px' });
+revealEls.forEach((el, i) => { el.style.transitionDelay = (i % 3) * 50 + 'ms'; io.observe(el); });
+setTimeout(() => revealEls.forEach(el => el.classList.add('in')), 1200);
 </script>
 </body>
 </html>
