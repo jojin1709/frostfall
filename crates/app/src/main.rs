@@ -12,6 +12,7 @@ mod debug_text;
 mod overlay;
 mod screenshot;
 mod settings;
+mod settings_ui;
 mod toy;
 mod tray;
 

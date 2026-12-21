@@ -16,12 +16,14 @@ use winit::window::WindowId;
 
 use crate::overlay::{self, OverlayWindow};
 use crate::settings::{IntensitySetting, Settings};
+use crate::settings_ui::SettingsWindow;
 use crate::toy::{ToyKind, ToyManager};
 use crate::tray::TrayMenu;
 
-/// Actions triggered from the tray menu.
+/// Actions triggered from the tray menu or settings panel.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TrayAction {
+    OpenSettings,
     ToggleEffect(Weather),
     ToggleLightning,
     SetIntensity(Intensity),
@@ -64,6 +66,7 @@ pub struct FrostfallApp {
     cursor: Box<dyn CursorProvider>,
     overlays: Vec<OverlayWindow>,
     toys: Option<ToyManager>,
+    settings_win: Option<SettingsWindow>,
     tray: Option<TrayMenu>,
     settings: Settings,
     /// `--paused`: dev flag for idle-CPU measurement.
@@ -110,6 +113,7 @@ impl FrostfallApp {
             cursor: platform::cursor_provider(),
             overlays: Vec::new(),
             toys: None,
+            settings_win: None,
             tray: None,
             frame_interval: Duration::from_secs_f64(1.0 / settings.fps_cap as f64),
             settings,
@@ -166,12 +170,31 @@ impl FrostfallApp {
         toys.spawn_default(event_loop, &gpu, self.host.as_ref(), self.screen)?;
         self.toys = Some(toys);
 
+        // Open the native Settings control panel on launch so users can
+        // immediately customize effects, intensity, FPS, and toys.
+        if !self.opts.paused {
+            if let Ok(win) = SettingsWindow::new(event_loop, &gpu) {
+                self.settings_win = Some(win);
+            }
+        }
+
         self.gpu = Some(gpu);
         Ok(())
     }
 
     fn apply_action(&mut self, event_loop: &ActiveEventLoop, action: TrayAction) {
         match action {
+            TrayAction::OpenSettings => {
+                if let Some(win) = &self.settings_win {
+                    win.window.focus_window();
+                } else if let Some(gpu) = &self.gpu {
+                    match SettingsWindow::new(event_loop, gpu) {
+                        Ok(win) => self.settings_win = Some(win),
+                        Err(err) => tracing::warn!("could not open settings window: {err:#}"),
+                    }
+                }
+                return;
+            }
             TrayAction::ToggleEffect(weather) => {
                 let enabled = !self.settings.effects.enabled(weather);
                 self.settings.effects.set(weather, enabled);
@@ -226,6 +249,9 @@ impl FrostfallApp {
         if let Some(tray) = &self.tray {
             tray.sync(&self.settings, self.paused || self.paused_until.is_some());
         }
+        if let Some(win) = &mut self.settings_win {
+            win.mark_dirty();
+        }
         if let Err(err) = self.settings.save() {
             tracing::warn!("could not save settings: {err:#}");
         }
@@ -276,15 +302,42 @@ impl ApplicationHandler<UserEvent> for FrostfallApp {
 
     fn window_event(
         &mut self,
-        _event_loop: &ActiveEventLoop,
+        event_loop: &ActiveEventLoop,
         window_id: WindowId,
         event: WindowEvent,
     ) {
         let Some(gpu) = &self.gpu else {
             return;
         };
+
+        // Handle on-demand Settings control panel events.
+        if self.settings_win.as_ref().map(|w| w.id()) == Some(window_id) {
+            let paused = self.paused || self.paused_until.is_some();
+            let (close, action) = if let Some(win) = &mut self.settings_win {
+                win.on_event(&event, &self.settings, paused)
+            } else {
+                (false, None)
+            };
+            if close {
+                self.settings_win = None;
+                return;
+            }
+            if matches!(event, WindowEvent::RedrawRequested) {
+                if let Some(win) = &mut self.settings_win {
+                    if let Err(err) = win.render(gpu, &self.settings, paused) {
+                        tracing::warn!("settings render failed: {err:#}");
+                    }
+                }
+            }
+            if let Some(action) = action {
+                self.apply_action(event_loop, action);
+            }
+            return;
+        }
+
+        let cursor = self.cursor.cursor_pos();
         if let Some(toys) = &mut self.toys {
-            if toys.window_event(gpu, window_id, &event) {
+            if toys.window_event(gpu, window_id, &event, cursor) {
                 return;
             }
         }
@@ -328,6 +381,14 @@ impl ApplicationHandler<UserEvent> for FrostfallApp {
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         let now = Instant::now();
+
+        // Smooth non-blocking toy dragging (keeps snow running at full FPS).
+        if self.toys.as_ref().is_some_and(|t| t.is_dragging()) {
+            let pos = self.cursor.cursor_pos();
+            if let Some(toys) = &mut self.toys {
+                toys.follow_cursor(pos);
+            }
+        }
 
         // Clear an expired timed pause so the tray checkmark resets and the
         // next click pauses for a full hour again.

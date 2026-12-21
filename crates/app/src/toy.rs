@@ -48,6 +48,8 @@ pub struct ToyWindow {
     renderer: QuadRenderer,
     atlas: Atlas,
     riding: Option<u64>,
+    /// Offset from toy window origin to cursor while dragging (non-blocking).
+    dragging: Option<(i32, i32)>,
     dirty: bool,
     spawned_at: Instant,
     stage: u8,
@@ -101,6 +103,7 @@ impl ToyWindow {
             renderer,
             atlas,
             riding: None,
+            dragging: None,
             dirty: true,
             spawned_at: Instant::now(),
             stage: 1,
@@ -108,7 +111,12 @@ impl ToyWindow {
     }
 
     /// Handle an event for this toy. Returns true when it was consumed.
-    pub fn on_window_event(&mut self, event: &WindowEvent, menu: &ToyMenu) -> bool {
+    pub fn on_window_event(
+        &mut self,
+        event: &WindowEvent,
+        menu: &ToyMenu,
+        cursor: Option<(i32, i32)>,
+    ) -> bool {
         match event {
             WindowEvent::RedrawRequested => {
                 self.dirty = true;
@@ -119,8 +127,20 @@ impl ToyWindow {
                 button: MouseButton::Left,
                 ..
             } => {
+                // Non-blocking drag: never call `drag_window()` because its
+                // modal Win32 loop freezes the snow overlay event loop.
                 self.riding = None;
-                let _ = self.window.drag_window();
+                if let (Some((cx, cy)), Ok(pos)) = (cursor, self.window.outer_position()) {
+                    self.dragging = Some((cx - pos.x, cy - pos.y));
+                }
+                true
+            }
+            WindowEvent::MouseInput {
+                state: ElementState::Released,
+                button: MouseButton::Left,
+                ..
+            } => {
+                self.dragging = None;
                 true
             }
             WindowEvent::MouseInput {
@@ -132,6 +152,20 @@ impl ToyWindow {
                 true
             }
             _ => false,
+        }
+    }
+
+    pub fn is_dragging(&self) -> bool {
+        self.dragging.is_some()
+    }
+
+    /// Move the toy smoothly toward the cursor while dragging.
+    pub fn follow_cursor(&mut self, cursor: Option<(i32, i32)>) {
+        if let (Some((ox, oy)), Some((cx, cy))) = (self.dragging, cursor) {
+            let new_pos = PhysicalPosition::new(cx - ox, cy - oy);
+            if self.window.outer_position().ok() != Some(new_pos) {
+                self.window.set_outer_position(new_pos);
+            }
         }
     }
 
@@ -161,6 +195,9 @@ impl ToyWindow {
             }
         }
 
+        if self.dragging.is_some() {
+            return;
+        }
         let size = TOY_SIZE as i32;
         let Ok(pos) = self.window.outer_position() else {
             return;
@@ -299,7 +336,13 @@ impl ToyManager {
     }
 
     /// Handle a window event. Returns true when a toy consumed it.
-    pub fn window_event(&mut self, gpu: &Gpu, window_id: WindowId, event: &WindowEvent) -> bool {
+    pub fn window_event(
+        &mut self,
+        gpu: &Gpu,
+        window_id: WindowId,
+        event: &WindowEvent,
+        cursor: Option<(i32, i32)>,
+    ) -> bool {
         let Some(index) = self.toys.iter().position(|t| t.window.id() == window_id) else {
             return false;
         };
@@ -314,13 +357,24 @@ impl ToyManager {
             self.menu_toy = Some(index);
         }
         let toy = &mut self.toys[index];
-        let consumed = toy.on_window_event(event, &self.menu);
+        let consumed = toy.on_window_event(event, &self.menu, cursor);
         if matches!(event, WindowEvent::RedrawRequested) {
             if let Err(err) = toy.render(gpu) {
                 tracing::warn!("toy frame failed: {err:#}");
             }
         }
         consumed
+    }
+
+    pub fn is_dragging(&self) -> bool {
+        self.toys.iter().any(|t| t.is_dragging())
+    }
+
+    /// Smoothly drag any held toy without blocking the event loop.
+    pub fn follow_cursor(&mut self, cursor: Option<(i32, i32)>) {
+        for toy in &mut self.toys {
+            toy.follow_cursor(cursor);
+        }
     }
 
     /// Handle a menu selection. Returns true when a toy consumed it.
@@ -346,9 +400,9 @@ impl ToyManager {
     }
 }
 
-/// The snowman: stacked circles, hat, eyes, carrot nose and buttons.
+/// The snowman: stacked circles, hat, eyes, carrot nose, scarf and buttons.
 fn snowman_sprites() -> Vec<Sprite> {
-    let mut out = Vec::with_capacity(10);
+    let mut out = Vec::with_capacity(11);
     let mut quad = |pos: [f32; 2], size: [f32; 2], variant: u32, alpha: f32| {
         out.push(Sprite {
             pos,
@@ -357,16 +411,17 @@ fn snowman_sprites() -> Vec<Sprite> {
             variant,
         })
     };
-    quad([14.0, 38.0], [68.0, 68.0], CELL_BODY, 0.95);
-    quad([26.0, 10.0], [44.0, 44.0], CELL_BODY, 0.95);
-    quad([28.0, 2.0], [40.0, 12.0], CELL_HAT, 1.0);
-    quad([22.0, 10.0], [52.0, 8.0], CELL_SOLID, 0.95);
-    quad([36.0, 24.0], [7.0, 7.0], CELL_DOT, 1.0);
-    quad([53.0, 24.0], [7.0, 7.0], CELL_DOT, 1.0);
-    quad([44.0, 30.0], [12.0, 14.0], CELL_CARROT, 1.0);
-    quad([45.0, 52.0], [6.0, 6.0], CELL_DOT, 1.0);
-    quad([45.0, 64.0], [6.0, 6.0], CELL_DOT, 1.0);
-    quad([45.0, 76.0], [6.0, 6.0], CELL_DOT, 1.0);
+    quad([16.0, 42.0], [64.0, 52.0], CELL_BODY, 0.98);
+    quad([26.0, 14.0], [44.0, 38.0], CELL_BODY, 0.98);
+    quad([26.0, 42.0], [44.0, 8.0], CELL_HAT, 1.0); // scarf
+    quad([28.0, 0.0], [40.0, 14.0], CELL_HAT, 1.0); // hat top
+    quad([20.0, 11.0], [56.0, 6.0], CELL_SOLID, 0.98); // hat brim
+    quad([36.0, 26.0], [7.0, 7.0], CELL_DOT, 1.0);
+    quad([53.0, 26.0], [7.0, 7.0], CELL_DOT, 1.0);
+    quad([44.0, 30.0], [12.0, 11.0], CELL_CARROT, 1.0);
+    quad([45.0, 54.0], [6.0, 6.0], CELL_DOT, 1.0);
+    quad([45.0, 66.0], [6.0, 6.0], CELL_DOT, 1.0);
+    quad([45.0, 78.0], [6.0, 6.0], CELL_DOT, 1.0);
     out
 }
 
@@ -449,7 +504,7 @@ mod tests {
     #[test]
     fn snowman_has_expected_quads() {
         let sprites = snowman_sprites();
-        assert_eq!(sprites.len(), 10);
+        assert_eq!(sprites.len(), 11);
         assert!(sprites.iter().any(|s| s.variant == CELL_HAT));
         assert!(sprites.iter().all(|s| s.size[0] > 0.0 && s.size[1] > 0.0));
     }

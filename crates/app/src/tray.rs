@@ -71,9 +71,12 @@ impl TrayMenu {
         fps.append(&fps30)?;
         fps.append(&fps60)?;
 
+        let open_settings = MenuItem::new("Settings...", true, None);
         let pause = CheckMenuItem::new("Pause 1 hour", true, false, None);
         let quit = MenuItem::new("Quit Frostfall", true, None);
 
+        menu.append(&open_settings)?;
+        menu.append(&PredefinedMenuItem::separator())?;
         menu.append(&effects)?;
         menu.append(&intensity)?;
         menu.append(&toys)?;
@@ -90,6 +93,7 @@ impl TrayMenu {
             .build()?;
 
         let actions: Vec<(MenuId, TrayAction)> = vec![
+            (open_settings.id().clone(), TrayAction::OpenSettings),
             (snow.id().clone(), TrayAction::ToggleEffect(Weather::Snow)),
             (
                 sakura.id().clone(),
