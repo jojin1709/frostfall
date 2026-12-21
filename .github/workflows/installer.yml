@@ -1,26 +1,34 @@
 name: Installer
 
 # Builds the Inno Setup installer for a release and attaches it to that
-# release. Triggered by the release being published (not by the tag itself) so
-# cargo-dist has already created the release - otherwise two releases with the
-# same tag race each other.
+# release. Triggered by the Release workflow finishing (workflow_run chains
+# even when the upstream run used GITHUB_TOKEN, which the `release: published`
+# event does not). `workflow_dispatch` with a tag input rebuilds on demand.
 #
 # Kept separate from the cargo-dist release workflow so `dist generate` never
 # clobbers custom steps.
 
 on:
-  release:
-    types: [published]
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.2.0); empty builds an artifact only"
+        required: false
 
 permissions:
   contents: write
 
 jobs:
   inno:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch || inputs.tag || github.ref_name }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release -p app
@@ -28,7 +36,7 @@ jobs:
       - name: Build installer
         shell: pwsh
         run: |
-          $tag = "${{ github.event.release.tag_name || github.ref_name }}"
+          $tag = "${{ github.event.workflow_run.head_branch || inputs.tag || github.ref_name }}"
           $version = if ($tag -match '^v\d') { $tag -replace '^v', '' } else { "0.0.0-dev" }
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" installer\frostfall.iss
       - uses: actions/upload-artifact@v4
@@ -40,6 +48,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "${{ github.event.release.tag_name || github.ref_name }}"
+          $tag = "${{ github.event.workflow_run.head_branch || inputs.tag || github.ref_name }}"
           if ($tag -notmatch '^v\d') { Write-Host "No release tag; installer kept as workflow artifact only."; exit 0 }
           gh release upload $tag dist/Frostfall-Setup-*.exe --clobber
