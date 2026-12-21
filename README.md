@@ -45,9 +45,9 @@
 | Phase | What lands | Status |
 | --- | --- | --- |
 | 1 | Transparent click-through overlay spike, wgpu DX12, tray Quit | Done |
-| 2 | Core crates (`sim`, `render`, `platform`), snow/sakura/rain, fullscreen pause, tray menu, settings | In progress |
-| 3 | Window-top snow physics, occlusion, first toy (snowman) | Planned |
-| 4 | macOS port (Metal, CGWindowList) | Planned |
+| 2 | Core crates (`sim`, `render`, `platform`), snow/sakura/rain, fullscreen pause, tray menu, settings | Done |
+| 3 | Window-top snow physics, occlusion, first toy (snowman), pack loader | Done |
+| 4 | macOS port (Metal, `objc2` NSWindow, `CGWindowListCopyWindowInfo`, `.dmg` workflow) | In progress (CI pending real-Mac test) |
 | 5 | Remaining weather, toys, packs, egui settings, wallpapers | Planned |
 | 6 | Friends relay (Cloudflare Worker) and multiplayer gifts | Planned |
 | 7 | Release polish | Planned |
@@ -64,7 +64,18 @@ cargo run -p app -- --debug         # with the FPS/particle debug overlay
 cargo run -p app -- --screenshot-test   # render one frame to screenshot.png, headless
 ```
 
-Requirements: stable Rust (see `rust-toolchain.toml`), Windows 11 with a DirectX 12 capable GPU. macOS support is on the way (Metal).
+Requirements: stable Rust (see `rust-toolchain.toml`), Windows 11 with a DirectX 12 capable GPU or macOS with Metal.
+
+### macOS (unsigned builds)
+
+Release `.dmg` builds are unsigned until Apple Developer secrets are configured
+in GitHub Actions. On first launch, macOS Gatekeeper may warn about an
+unidentified developer:
+
+1. Drag `Frostfall.app` into **Applications**.
+2. Right-click (or Control-click) `Frostfall.app` -> **Open** -> **Open**.
+
+Frostfall never requests Screen Recording or Accessibility permissions.
 
 Verify loop (run before any change is considered done):
 

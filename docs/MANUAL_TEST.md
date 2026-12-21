@@ -114,4 +114,31 @@ Intel Iris Xe (chosen, low-power) + NVIDIA RTX 3050, DX12.
 - [ ] `--debug` shows window outlines and the visible top segments.
 - [ ] Packs: no import UI yet (Phase 5) - nothing to check in the app.
 
+## Phase 4 - macOS port (v0.3)
+
+### Automated (CI on `macos-latest`)
+
+- [x] `select_mac_windows` keeps normal (`layer == 0`) and Dock (`layer == 20`)
+      windows, skips own PID and empty rects, preserves z-order.
+- [x] `covers_display` detects fullscreen windows and excludes docked/menu-bar
+      windows.
+- [x] `scale_rect` converts logical Quartz points to Retina physical pixels.
+- [x] No reference to `kCGWindowName` or `kCGWindowOwnerName` anywhere in
+      `crates/platform/src/mac.rs`.
+- [ ] `macos-latest` CI job (fmt, clippy, nextest) green after push.
+
+### Needs a human (on a real Mac)
+
+- [ ] Unsigned build opens via Gatekeeper right-click -> Open.
+- [ ] No Screen Recording or Accessibility permission prompt appears on launch.
+- [ ] Transparent snow overlay renders over desktop and normal apps via Metal.
+- [ ] Overlay never blocks clicks, never steals focus, and is hidden from the
+      Dock, Cmd-Tab, and Mission Control (`LSUIElement=true`).
+- [ ] Overlay spans all Spaces and stays visible above fullscreen apps.
+- [ ] Snow piles on normal window top edges AND on top of the Dock.
+- [ ] Retina scaling (2x) and mixed-DPI external monitor align window outlines
+      with `--debug`.
+- [ ] Fullscreen video/game pauses rendering; exiting fullscreen resumes.
+- [ ] Snowman toy is draggable and does not ignore mouse events.
+
 
