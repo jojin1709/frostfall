@@ -90,27 +90,46 @@
   .watch:hover{transform:translate(-50%,-50%) scale(1.04)}
   .watch.hide{opacity:0;pointer-events:none}
   .play{width:0;height:0;border-left:14px solid var(--red);border-top:9px solid transparent;border-bottom:9px solid transparent;border-radius:2px}
-  .finder{position:absolute;left:30%;top:28%;width:38%;height:42%;background:rgba(28,28,38,.94);border:1px solid rgba(255,255,255,.15);border-radius:10px;z-index:2;cursor:grab;opacity:0;transform:scale(.92);transition:opacity .4s,transform .4s;color:#e9e9ef;font-size:11px;display:flex;flex-direction:column;overflow:hidden}
+  .finder{position:absolute;left:28%;top:26%;width:42%;height:46%;background:rgba(28,30,42,.92);border:1px solid rgba(255,255,255,.16);border-radius:11px;z-index:2;cursor:grab;opacity:0;transform:scale(.92);transition:opacity .35s,transform .35s,width .28s ease,height .28s ease;color:#e9e9ef;font-size:11px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 40px -12px rgba(0,0,0,.55)}
   .finder.on{opacity:1;transform:none}
+  .finder.wide{width:64%!important;height:56%!important}
   .finder:active{cursor:grabbing}
-  .finder .bar{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
-  .dot{width:9px;height:9px;border-radius:50%}
-  .finder .body{display:flex;flex:1}
-  .finder .side{width:34%;padding:8px 10px;display:flex;flex-direction:column;gap:6px;color:#b9b9c6;border-right:1px solid rgba(255,255,255,.08)}
-  .finder .side .sel{color:#fff;background:rgba(255,255,255,.1);border-radius:4px;padding:1px 4px;margin:0 -4px}
-  .finder .files{flex:1;display:flex;gap:18px;padding:16px;flex-wrap:wrap;align-content:flex-start}
-  .folder{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px}
-  .folder i{width:36px;height:28px;background:linear-gradient(#5ab0ff,#2d8cf0);border-radius:4px;position:relative}
+  .finder .bar{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04)}
+  .dot{width:10px;height:10px;border-radius:50%;border:0;padding:0;cursor:pointer;transition:transform .15s,filter .15s}
+  .dot:hover{transform:scale(1.18);filter:brightness(1.1)}
+  .finder .body{display:flex;flex:1;min-height:0}
+  .finder .side{width:34%;padding:8px 10px;display:flex;flex-direction:column;gap:4px;color:#b9b9c6;border-right:1px solid rgba(255,255,255,.08)}
+  .finder .side button{text-align:left;color:inherit;font-size:10.5px;padding:3px 6px;border-radius:5px;transition:background .15s,color .15s}
+  .finder .side button:hover{background:rgba(255,255,255,.07);color:#fff}
+  .finder .side button.sel{color:#fff;background:rgba(45,140,240,.35);font-weight:600}
+  .finder .files{flex:1;display:flex;gap:16px;padding:14px;flex-wrap:wrap;align-content:flex-start}
+  .folder{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:10px;cursor:pointer;padding:4px;border-radius:6px;transition:background .15s,transform .15s}
+  .folder:hover{background:rgba(255,255,255,.08);transform:translateY(-2px)}
+  .folder i{width:36px;height:27px;background:linear-gradient(#5ab0ff,#2d8cf0);border-radius:4px;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.25)}
   .folder i::before{content:"";position:absolute;left:0;top:-4px;width:14px;height:6px;background:#5ab0ff;border-radius:3px 3px 0 0}
-  .hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);background:#fff;color:var(--ink);font-weight:700;font-size:12px;padding:4px 10px;border-radius:4px;z-index:5;opacity:0;transition:opacity .4s;white-space:nowrap}
+  .hint{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);background:rgba(255,255,255,.96);color:var(--ink);font-weight:700;font-size:11.5px;padding:5px 12px;border-radius:999px;z-index:5;opacity:0;transition:opacity .35s;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.22)}
   .hint.on{opacity:1}
-  .dock{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:6px;padding:6px 8px;background:rgba(255,255,255,.26);border:1px solid rgba(255,255,255,.3);border-radius:14px;z-index:4}
-  .dock::before{content:"";position:absolute;left:4px;right:4px;top:-5px;height:7px;background:#fff;border-radius:8px 8px 3px 3px;box-shadow:0 -1px 3px rgba(255,255,255,.6)}
-  .app{width:30px;height:30px;border-radius:8px}
-  .sep{width:1px;background:rgba(255,255,255,.35);margin:2px 3px}
-  .snowman{position:absolute;bottom:52px;left:calc(50% - 4px);z-index:5;width:26px;height:40px}
-  .snowman::before{content:"";position:absolute;bottom:0;left:0;width:26px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#dfe6f5)}
-  .snowman::after{content:"";position:absolute;bottom:20px;left:5px;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#dfe6f5)}
+  .fx-pill{position:absolute;right:10px;top:30px;display:flex;gap:4px;background:rgba(12,14,26,.65);border:1px solid rgba(255,255,255,.16);padding:3px;border-radius:999px;z-index:6}
+  .fx-pill button{font-size:10px;font-weight:600;color:#d6d8e6;padding:3px 8px;border-radius:999px;transition:background .15s,color .15s}
+  .fx-pill button:hover{color:#fff;background:rgba(255,255,255,.12)}
+  .fx-pill button.on{background:#fff;color:#111}
+  .dock{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:7px;padding:6px 9px;background:rgba(255,255,255,.26);border:1px solid rgba(255,255,255,.32);border-radius:15px;z-index:5}
+  .dock::before{content:"";position:absolute;left:6px;right:6px;top:-5px;height:7px;background:#fff;border-radius:8px 8px 3px 3px;box-shadow:0 -1px 2px rgba(255,255,255,.55)}
+  .app{width:32px;height:32px;border-radius:9px;cursor:pointer;position:relative;transition:transform .18s cubic-bezier(.2,.9,.3,1.4);box-shadow:0 2px 6px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;font-size:14px}
+  .app:hover{transform:translateY(-8px) scale(1.22)}
+  .app::after{content:attr(data-tip);position:absolute;bottom:42px;left:50%;transform:translateX(-50%);background:rgba(20,20,28,.9);color:#fff;font-size:9.5px;font-weight:600;padding:2px 7px;border-radius:5px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+  .app:hover::after{opacity:1}
+  .sep{width:1px;background:rgba(255,255,255,.35);margin:3px 2px}
+  .snowman{position:absolute;bottom:52px;left:calc(50% - 16px);z-index:5;width:32px;height:48px;cursor:grab;user-select:none;touch-action:none;transition:transform .15s}
+  .snowman:active{cursor:grabbing;transform:scale(1.06)}
+  .snowman .sm-b1{position:absolute;bottom:0;left:3px;width:26px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d7e1f4)}
+  .snowman .sm-b2{position:absolute;bottom:19px;left:7px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d7e1f4)}
+  .snowman .sm-scarf{position:absolute;bottom:19px;left:6px;width:20px;height:5px;background:#b8202e;border-radius:3px}
+  .snowman .sm-hat{position:absolute;bottom:35px;left:8px;width:16px;height:11px;background:#1c1c22;border-radius:2px 2px 0 0}
+  .snowman .sm-hat::after{content:"";position:absolute;left:-4px;right:-4px;bottom:-2px;height:3px;background:#1c1c22;border-radius:2px}
+  .snowman .sm-nose{position:absolute;bottom:26px;left:15px;width:7px;height:3px;background:#f08428;border-radius:0 3px 3px 0}
+  .snowman .sm-eye{position:absolute;bottom:29px;width:2.5px;height:2.5px;background:#111;border-radius:50%}
+  .snowman .sm-btn{position:absolute;left:14.5px;width:3px;height:3px;background:#222;border-radius:50%}
   .snowpile-screen{position:absolute;left:0;right:0;bottom:0;height:7%;background:radial-gradient(ellipse at 10% 100%,#fff 40%,transparent 41%) ,radial-gradient(ellipse at 40% 100%,#f3f6ff 45%,transparent 46%),radial-gradient(ellipse at 75% 100%,#fff 42%,transparent 43%),radial-gradient(ellipse at 100% 100%,#eef2ff 40%,transparent 41%);background-size:40% 100%,45% 100%,40% 100%,35% 100%;background-repeat:no-repeat;background-position:0 0,30% 0,72% 0,100% 0;z-index:3;pointer-events:none}
   .base{height:16px;background:linear-gradient(#d9d8dd,#bcbbc2);margin:0 -32px;border-radius:0 0 16px 16px;position:relative}
   .base::before{content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);width:14%;height:6px;background:#a9a8b0;border-radius:0 0 8px 8px}
@@ -403,24 +422,56 @@
             <div><svg width="10" height="10" viewBox="0 0 24 24" fill="#fff" style="vertical-align:-1px;margin-right:12px"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span><span>Help</span></div>
             <div><span>18%</span><span id="clock">Sun 20 Dec 14:29</span></div>
           </div>
-          <div class="finder" id="finder" role="img" aria-label="A draggable Finder window collecting snow">
-            <div class="bar"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span><span style="margin-left:10px;font-weight:600">Downloads</span></div>
+          <div class="fx-pill" id="demoFx" role="group" aria-label="Preview weather">
+            <button type="button" class="on" data-demo-fx="snow">Snow</button>
+            <button type="button" data-demo-fx="sakura">Sakura</button>
+            <button type="button" data-demo-fx="rain">Rain</button>
+            <button type="button" data-demo-fx="leaves">Leaves</button>
+            <button type="button" id="shakeBtn" title="Shake snow off window">Shake</button>
+          </div>
+          <div class="finder" id="finder" role="region" aria-label="Interactive Finder window collecting snow">
+            <div class="bar">
+              <button type="button" class="dot" id="winClose" style="background:#ff5f57" aria-label="Hide window" title="Close"></button>
+              <button type="button" class="dot" id="winShake" style="background:#febc2e" aria-label="Shake snow off" title="Shake snow"></button>
+              <button type="button" class="dot" id="winWide" style="background:#28c840" aria-label="Toggle wide window" title="Resize"></button>
+              <span id="finderTitle" style="margin-left:10px;font-weight:600">Downloads</span>
+            </div>
             <div class="body">
-              <div class="side"><span>Recents</span><span>Applications</span><span>Desktop</span><span class="sel">Downloads</span><span>iCloud Drive</span></div>
-              <div class="files"><div class="folder"><i></i>wallpapers</div><div class="folder"><i></i>Assets</div><div class="folder"><i></i>Photos</div></div>
+              <div class="side" id="finderSide">
+                <button type="button" data-folder="Recents">Recents</button>
+                <button type="button" data-folder="Applications">Applications</button>
+                <button type="button" data-folder="Desktop">Desktop</button>
+                <button type="button" data-folder="Downloads" class="sel">Downloads</button>
+                <button type="button" data-folder="iCloud Drive">iCloud Drive</button>
+              </div>
+              <div class="files" id="finderFiles">
+                <div class="folder"><i></i>wallpapers</div>
+                <div class="folder"><i></i>Assets</div>
+                <div class="folder"><i></i>Photos</div>
+              </div>
             </div>
           </div>
           <canvas id="snow" aria-hidden="true"></canvas>
           <div class="snowpile-screen" aria-hidden="true"></div>
-          <div class="snowman" aria-hidden="true"></div>
-          <div class="dock" aria-hidden="true">
-            <span class="app" style="background:linear-gradient(90deg,#2fb4ff 50%,#e9f3ff 50%)"></span>
-            <span class="app" style="background:radial-gradient(circle,#c9c9cf 30%,#7b7b84 32%,#9c9ca5 60%)"></span>
-            <span class="app" style="background:linear-gradient(#ffd84a 45%,#fff8dc 45%)"></span>
-            <span class="app" style="background:radial-gradient(circle,#1ed760 55%,#111 57%)"></span>
-            <span class="app" style="background:#e9502f"></span>
+          <div class="snowman" id="snowmanToy" role="img" aria-label="Draggable snowman toy" title="Drag me!">
+            <span class="sm-b1"></span>
+            <span class="sm-b2"></span>
+            <span class="sm-scarf"></span>
+            <span class="sm-hat"></span>
+            <span class="sm-eye" style="left:12px"></span>
+            <span class="sm-eye" style="left:18px"></span>
+            <span class="sm-nose"></span>
+            <span class="sm-btn" style="bottom:13px"></span>
+            <span class="sm-btn" style="bottom:8px"></span>
+          </div>
+          <div class="dock" id="demoDock" aria-label="Interactive Dock">
+            <button type="button" class="app" id="dockFinder" data-tip="Finder" style="background:linear-gradient(90deg,#2fb4ff 50%,#e9f3ff 50%)" aria-label="Toggle Finder window"></button>
+            <button type="button" class="app" data-demo-fx="snow" data-tip="Snow" style="background:linear-gradient(135deg,#e8f4ff,#6ca8ff)" aria-label="Snow effect">❄</button>
+            <button type="button" class="app" data-demo-fx="sakura" data-tip="Sakura" style="background:linear-gradient(135deg,#ffd9e6,#f48fb1)" aria-label="Sakura effect">🌸</button>
+            <button type="button" class="app" data-demo-fx="rain" data-tip="Rain" style="background:linear-gradient(135deg,#667eea,#2c3e73)" aria-label="Rain effect">🌧</button>
+            <button type="button" class="app" data-demo-fx="leaves" data-tip="Autumn" style="background:linear-gradient(135deg,#f6ad55,#c05621)" aria-label="Autumn leaves">🍂</button>
             <span class="sep"></span>
-            <span class="app" style="background:linear-gradient(#cfd2d8,#9ea2ab)"></span>
+            <button type="button" class="app" id="dockShake" data-tip="Shake!" style="background:linear-gradient(#cfd2d8,#9ea2ab)" aria-label="Shake snow off">💨</button>
           </div>
           <div class="hint" id="hint">Drag the window, the snow flies off</div>
           <button class="watch" id="watch"><span class="play" aria-hidden="true"></span>Watch it snow</button>
@@ -607,13 +658,14 @@ function fitCanvas(c) {
   return { ctx, w: r.width, h: r.height };
 }
 
-/* ===== Laptop snow with piling + flinging (30 FPS, paused offscreen) ===== */
+/* ===== Laptop interactive desktop (snow/sakura/rain/leaves + piling + draggable snowman) ===== */
 (() => {
-  const screen = $('#screen'), canvas = $('#snow'), win = $('#finder'), hint = $('#hint');
-  let S = fitCanvas(canvas), flakes = [], loose = [], rate = 0.55, running = false, rafId = 0, lastDraw = 0;
+  const screen = $('#screen'), canvas = $('#snow'), win = $('#finder'), hint = $('#hint'), snowman = $('#snowmanToy');
+  let S = fitCanvas(canvas), flakes = [], loose = [], rate = 0.7, running = false, rafId = 0, lastDraw = 0;
+  let fxMode = 'snow';
   const BIN = 4; let pile = [];
   const winRect = () => { const s = screen.getBoundingClientRect(), r = win.getBoundingClientRect(); return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }; };
-  const resetPile = () => { pile = new Array(Math.ceil(win.offsetWidth / BIN)).fill(0); };
+  const resetPile = () => { pile = new Array(Math.max(1, Math.ceil(win.offsetWidth / BIN))).fill(0); };
   resetPile();
   new ResizeObserver(() => { S = fitCanvas(canvas); resetPile(); }).observe(screen);
   new IntersectionObserver(([en]) => {
@@ -621,16 +673,63 @@ function fitCanvas(c) {
     if (running && !rafId) rafId = requestAnimationFrame(frame);
   }, { rootMargin: '120px 0px' }).observe(screen);
 
-  const spawn = () => { if (flakes.length < 180) flakes.push({ x: Math.random() * S.w, y: -5, r: Math.random() * 2 + .8, vy: Math.random() * .8 + .7, ph: Math.random() * 6.28 }); };
+  const folders = {
+    Recents: ['Winter-2026', 'Frostfall', 'Notes'],
+    Applications: ['Frostfall.app', 'Terminal', 'Safari'],
+    Desktop: ['Snowman', 'Holiday', 'Photos'],
+    Downloads: ['wallpapers', 'Assets', 'Photos'],
+    'iCloud Drive': ['Backups', 'Themes', 'Shared'],
+  };
+  $('#finderSide').addEventListener('click', e => {
+    const b = e.target.closest('button[data-folder]');
+    if (!b) return;
+    $('#finderSide').querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
+    const name = b.dataset.folder;
+    $('#finderTitle').textContent = name;
+    $('#finderFiles').innerHTML = (folders[name] || []).map(f => `<div class="folder"><i></i>${f}</div>`).join('');
+  });
+
+  const setDemoFx = mode => {
+    fxMode = mode;
+    flakes = [];
+    document.querySelectorAll('[data-demo-fx]').forEach(b => b.classList.toggle('on', b.dataset.demoFx === mode));
+    if (mode !== 'snow') resetPile();
+  };
+  document.addEventListener('click', e => {
+    const fxBtn = e.target.closest('[data-demo-fx]');
+    if (fxBtn && screen.contains(fxBtn)) setDemoFx(fxBtn.dataset.demoFx);
+  });
+
+  $('#winClose').addEventListener('click', e => { e.stopPropagation(); fling(0, -3); win.classList.remove('on'); });
+  $('#dockFinder').addEventListener('click', () => { win.classList.toggle('on'); if (win.classList.contains('on')) resetPile(); });
+  $('#winWide').addEventListener('click', e => { e.stopPropagation(); fling(2, -2); win.classList.toggle('wide'); setTimeout(resetPile, 300); });
+  $('#winShake').addEventListener('click', e => { e.stopPropagation(); fling(4, -3); });
+  $('#shakeBtn').addEventListener('click', () => fling(5, -3));
+  $('#dockShake').addEventListener('click', () => fling(-5, -3));
+
+  const spawn = () => {
+    if (flakes.length >= 190) return;
+    if (fxMode === 'rain') {
+      flakes.push({ x: Math.random() * S.w, y: -12, r: 1, vy: Math.random() * 5 + 9, vx: -1.4, ph: 0, len: Math.random() * 12 + 8 });
+    } else if (fxMode === 'sakura') {
+      flakes.push({ x: Math.random() * S.w, y: -8, r: Math.random() * 3 + 3.2, vy: Math.random() * .8 + .6, vx: .6, ph: Math.random() * 6.28 });
+    } else if (fxMode === 'leaves') {
+      const cols = ['#e8742a', '#d9481f', '#f2a93b', '#b6421c'];
+      flakes.push({ x: Math.random() * S.w, y: -8, r: Math.random() * 3.5 + 4, vy: Math.random() * 1 + .7, vx: Math.random() * .6 - .3, ph: Math.random() * 6.28, c: cols[Math.random() * 4 | 0] });
+    } else {
+      flakes.push({ x: Math.random() * S.w, y: -5, r: Math.random() * 2.2 + .9, vy: Math.random() * .9 + .7, vx: 0, ph: Math.random() * 6.28 });
+    }
+  };
 
   $('#watch').addEventListener('click', e => {
-    e.currentTarget.classList.add('hide'); rate = 2.4;
-    win.classList.add('on'); setTimeout(() => hint.classList.add('on'), 2500);
+    e.currentTarget.classList.add('hide'); rate = 2.6;
+    win.classList.add('on'); setTimeout(() => hint.classList.add('on'), 2200);
   });
 
   /* drag window */
   let drag = null, lastX = 0, lastY = 0, vx = 0, vy = 0;
   win.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
     drag = { dx: e.clientX - win.getBoundingClientRect().left, dy: e.clientY - win.getBoundingClientRect().top };
     lastX = e.clientX; lastY = e.clientY; win.setPointerCapture(e.pointerId); hint.classList.remove('on');
   });
@@ -638,18 +737,39 @@ function fitCanvas(c) {
     if (!drag) return;
     const s = screen.getBoundingClientRect();
     let x = e.clientX - s.left - drag.dx, y = e.clientY - s.top - drag.dy;
-    x = Math.max(-win.offsetWidth * .5, Math.min(s.width - win.offsetWidth * .5, x));
-    y = Math.max(22, Math.min(s.height - 60, y));
+    x = Math.max(-win.offsetWidth * .4, Math.min(s.width - win.offsetWidth * .6, x));
+    y = Math.max(24, Math.min(s.height - 64, y));
     vx = e.clientX - lastX; vy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
     win.style.left = x + 'px'; win.style.top = y + 'px';
-    if (Math.hypot(vx, vy) > 3) fling(vx, vy);
+    if (Math.hypot(vx, vy) > 2.5) fling(vx, vy);
   });
   win.addEventListener('pointerup', () => drag = null);
+
+  /* draggable snowman toy */
+  let smDrag = null;
+  snowman.addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    const sr = snowman.getBoundingClientRect();
+    smDrag = { dx: e.clientX - sr.left, dy: e.clientY - sr.top };
+    snowman.setPointerCapture(e.pointerId);
+  });
+  snowman.addEventListener('pointermove', e => {
+    if (!smDrag) return;
+    const s = screen.getBoundingClientRect();
+    const x = Math.max(4, Math.min(s.width - 36, e.clientX - s.left - smDrag.dx));
+    const y = Math.max(24, Math.min(s.height - 56, e.clientY - s.top - smDrag.dy));
+    snowman.style.left = x + 'px';
+    snowman.style.top = y + 'px';
+    snowman.style.bottom = 'auto';
+  });
+  snowman.addEventListener('pointerup', () => smDrag = null);
 
   function fling(dvx, dvy) {
     const r = winRect();
     pile.forEach((hgt, i) => {
-      for (let k = 0; k < hgt / 2 && loose.length < 160; k++) loose.push({ x: r.x + i * BIN + Math.random() * BIN, y: r.y - Math.random() * hgt, vx: -dvx * (.3 + Math.random() * .5) + (Math.random() - .5) * 2, vy: -Math.abs(dvy) * .2 - Math.random() * 2, r: Math.random() * 1.8 + 1, life: 1 });
+      for (let k = 0; k < hgt / 1.8 && loose.length < 180; k++) {
+        loose.push({ x: r.x + i * BIN + Math.random() * BIN, y: r.y - Math.random() * hgt, vx: -dvx * (.35 + Math.random() * .5) + (Math.random() - .5) * 2.4, vy: -Math.abs(dvy) * .25 - Math.random() * 2.5, r: Math.random() * 1.8 + 1, life: 1 });
+      }
     });
     resetPile();
   }
@@ -661,30 +781,47 @@ function fitCanvas(c) {
     lastDraw = ts;
     const { ctx, w, h } = S;
     ctx.clearRect(0, 0, w, h);
+    const mult = fxMode === 'rain' ? 2 : 1;
     if (Math.random() < rate % 1) spawn();
-    for (let i = 0; i < Math.floor(rate); i++) spawn();
+    for (let i = 0; i < Math.floor(rate) * mult; i++) spawn();
     const on = win.classList.contains('on'), r = winRect();
-    ctx.fillStyle = '#fff';
     for (let i = flakes.length - 1; i >= 0; i--) {
-      const f = flakes[i]; f.ph += .03; f.y += f.vy; f.x += Math.sin(f.ph) * .45;
-      if (on && !drag && f.x > r.x && f.x < r.x + r.w) {
-        const bi = Math.floor((f.x - r.x) / BIN), top = r.y - (pile[bi] || 0);
-        if (f.y >= top && f.y < top + 5) { if (pile[bi] < 14) { pile[bi] += f.r * .5; if (bi > 0 && pile[bi] - pile[bi-1] > 2) pile[bi-1] += .3; if (bi < pile.length - 1 && pile[bi] - pile[bi+1] > 2) pile[bi+1] += .3; } flakes.splice(i, 1); continue; }
+      const f = flakes[i];
+      if (fxMode === 'rain') {
+        f.x += f.vx; f.y += f.vy;
+        ctx.strokeStyle = 'rgba(190,220,255,.65)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.x - f.vx * 1.4, f.y - f.len); ctx.stroke();
+        if (f.y > h) flakes.splice(i, 1);
+      } else if (fxMode === 'sakura' || fxMode === 'leaves') {
+        f.ph += .05; f.x += f.vx + Math.sin(f.ph) * .8; f.y += f.vy;
+        ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.ph);
+        ctx.fillStyle = fxMode === 'leaves' ? f.c : '#f8b7cb';
+        ctx.beginPath(); ctx.ellipse(0, 0, f.r, f.r * .55, 0, 0, 6.28); ctx.fill(); ctx.restore();
+        if (f.y > h + 10) flakes.splice(i, 1);
+      } else {
+        f.ph += .03; f.y += f.vy; f.x += Math.sin(f.ph) * .45;
+        if (on && !drag && f.x > r.x + 2 && f.x < r.x + r.w - 2) {
+          const bi = Math.floor((f.x - r.x) / BIN), top = r.y - (pile[bi] || 0);
+          if (f.y >= top && f.y < top + 5) {
+            if (pile[bi] < 16) { pile[bi] += f.r * .55; if (bi > 0 && pile[bi] - pile[bi-1] > 2) pile[bi-1] += .35; if (bi < pile.length - 1 && pile[bi] - pile[bi+1] > 2) pile[bi+1] += .35; }
+            flakes.splice(i, 1); continue;
+          }
+        }
+        if (f.y > h) { flakes.splice(i, 1); continue; }
+        ctx.globalAlpha = .9; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill();
       }
-      if (f.y > h) { flakes.splice(i, 1); continue; }
-      ctx.globalAlpha = .9; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill();
     }
-    /* pile on window (no shadowBlur for smooth FPS) */
-    if (on && pile.some(v => v > .5)) {
-      ctx.globalAlpha = .95; ctx.beginPath(); ctx.moveTo(r.x + 4, r.y + 1);
+    /* snow pile on Finder window */
+    if (fxMode === 'snow' && on && pile.some(v => v > .5)) {
+      ctx.globalAlpha = .98; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(r.x + 3, r.y + 1);
       pile.forEach((v, i) => ctx.lineTo(r.x + i * BIN + BIN / 2, r.y - v + 1));
-      ctx.lineTo(r.x + r.w - 4, r.y + 1); ctx.closePath(); ctx.fill();
+      ctx.lineTo(r.x + r.w - 3, r.y + 1); ctx.closePath(); ctx.fill();
     }
     /* flung snow */
     for (let i = loose.length - 1; i >= 0; i--) {
       const p = loose[i]; p.vy += .22; p.vx *= .98; p.x += p.vx; p.y += p.vy; p.life -= .016;
       if (p.y > h || p.life <= 0) { loose.splice(i, 1); continue; }
-      ctx.globalAlpha = p.life; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill();
+      ctx.globalAlpha = p.life; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.28); ctx.fill();
     }
     ctx.globalAlpha = 1;
     rafId = requestAnimationFrame(frame);
