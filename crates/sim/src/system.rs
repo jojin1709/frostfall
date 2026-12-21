@@ -267,8 +267,11 @@ impl Scene {
     pub fn resize(&mut self, width: f32, height: f32) {
         self.width = width.max(1.0);
         self.height = height.max(1.0);
-        // Geometry changed: piles no longer line up with anything.
-        self.piles.clear();
+        // Geometry changed: slide off existing piles so no particle stays
+        // stuck with `piled == true` forever.
+        for pile in std::mem::take(&mut self.piles) {
+            self.release_pile(&pile);
+        }
         self.windows.clear();
         self.segments.clear();
         for (i, slot) in self.pools.iter_mut().enumerate() {
@@ -599,6 +602,26 @@ mod tests {
         assert!(scene.piled_count() > 0);
         scene.set_windows(&[]);
         assert_eq!(scene.piled_count(), 0);
+    }
+
+    #[test]
+    fn resize_releases_piled_snow_particles() {
+        let mut scene = Scene::new(W, H, 29);
+        scene.set_enabled(Weather::Snow, true);
+        scene.set_windows(&[window(1, 0, 200, W as u32, 200)]);
+        for _ in 0..300 {
+            scene.update(DT);
+        }
+        assert!(scene.piled_count() > 0);
+        scene.resize(320.0, 240.0);
+        assert_eq!(scene.piled_count(), 0);
+        let mut out = Vec::new();
+        scene.write_sprites(&mut out);
+        assert_eq!(
+            out.len(),
+            Intensity::Low.capacity(),
+            "all particles must return to the falling pool on resize"
+        );
     }
 
     #[test]
