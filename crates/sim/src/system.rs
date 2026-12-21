@@ -50,6 +50,12 @@ impl Intensity {
 
 /// Bounded number of live splashes per rain pool.
 const SPLASH_CAPACITY: usize = 192;
+/// Bounded number of live sparks per starfall pool.
+const SPARK_CAPACITY: usize = 192;
+/// Minimum seconds between lightning flashes (max 2 per minute).
+const LIGHTNING_COOLDOWN_SECS: f32 = 30.0;
+/// Maximum alpha for a subtle lightning brighten.
+const LIGHTNING_MAX_ALPHA: f32 = 0.12;
 
 struct Pool {
     particles: Vec<Particle>,
@@ -85,12 +91,17 @@ pub struct Scene {
     height: f32,
     intensity: Intensity,
     rng: Rng,
-    pools: [Option<Pool>; 3],
+    pools: [Option<Pool>; Weather::COUNT],
     windows: Vec<WindowInfo>,
     /// Visible top segments per window, parallel to `windows`.
     segments: Vec<Vec<(i32, i32)>>,
     piles: Vec<Pile>,
     scratch_cuts: Vec<(i32, i32)>,
+    cursor: Option<[f32; 2]>,
+    lightning_enabled: bool,
+    reduce_motion: bool,
+    lightning_cooldown: f32,
+    lightning_alpha: f32,
 }
 
 impl Scene {
@@ -100,12 +111,45 @@ impl Scene {
             height,
             intensity: Intensity::Low,
             rng: Rng::new(seed),
-            pools: [None, None, None],
+            pools: [None, None, None, None, None, None],
             windows: Vec::new(),
             segments: Vec::new(),
             piles: Vec::new(),
             scratch_cuts: Vec::new(),
+            cursor: None,
+            lightning_enabled: false,
+            reduce_motion: false,
+            lightning_cooldown: LIGHTNING_COOLDOWN_SECS,
+            lightning_alpha: 0.0,
         }
+    }
+
+    /// Update the stationary cursor position (in overlay-local pixels) for
+    /// firefly attraction. Pass `None` when the cursor is moving or unknown.
+    pub fn set_cursor(&mut self, cursor: Option<[f32; 2]>) {
+        self.cursor = cursor;
+    }
+
+    /// Enable or disable subtle rain lightning (always off when
+    /// `reduce_motion` is true).
+    pub fn set_lightning(&mut self, enabled: bool) {
+        self.lightning_enabled = enabled;
+        if !enabled || self.reduce_motion {
+            self.lightning_alpha = 0.0;
+        }
+    }
+
+    /// Inform the scene of the OS "Reduce motion" setting.
+    pub fn set_reduce_motion(&mut self, reduce: bool) {
+        self.reduce_motion = reduce;
+        if reduce {
+            self.lightning_alpha = 0.0;
+        }
+    }
+
+    /// Current subtle lightning flash alpha (0.0 when inactive).
+    pub fn lightning_alpha(&self) -> f32 {
+        self.lightning_alpha
     }
 
     pub fn intensity(&self) -> Intensity {
@@ -292,6 +336,19 @@ impl Scene {
 
     /// One fixed simulation step for every enabled effect.
     pub fn update(&mut self, dt: f32) {
+        let rain_on = self.pools[Weather::Rain.index()].is_some();
+        if self.lightning_enabled && !self.reduce_motion && rain_on {
+            self.lightning_cooldown -= dt;
+            if self.lightning_cooldown <= 0.0 {
+                self.lightning_alpha = LIGHTNING_MAX_ALPHA;
+                self.lightning_cooldown = LIGHTNING_COOLDOWN_SECS + self.rng.range(0.0, 20.0);
+            }
+        }
+        if self.lightning_alpha > 0.0 {
+            self.lightning_alpha = (self.lightning_alpha - dt * 0.45).max(0.0);
+        }
+
+        let cursor = self.cursor;
         for (i, slot) in self.pools.iter_mut().enumerate() {
             let Some(pool) = slot else { continue };
             let weather = Weather::ALL[i];
@@ -305,7 +362,7 @@ impl Scene {
                     continue;
                 }
                 let y_before = p.pos[1];
-                match weather::step(weather, p, dt, self.width, self.height) {
+                match weather::step(weather, p, dt, self.width, self.height, cursor) {
                     StepResult::Alive => {
                         if weather == Weather::Snow {
                             let landing = snow_landing(
@@ -349,17 +406,43 @@ impl Scene {
                             *splash_cursor = (*splash_cursor + 1) % SPLASH_CAPACITY;
                         }
                     }
+                    StepResult::Burst => {
+                        let (bx, by) = (p.pos[0], p.pos[1]);
+                        *p = weather::spawn(weather, &mut self.rng, self.width, self.height, false);
+                        for _ in 0..8 {
+                            let spark = weather::spawn_spark(&mut self.rng, bx, by);
+                            if splashes.len() < SPARK_CAPACITY {
+                                splashes.push(spark);
+                            } else {
+                                splashes[*splash_cursor] = spark;
+                                *splash_cursor = (*splash_cursor + 1) % SPARK_CAPACITY;
+                            }
+                        }
+                    }
                 }
             }
             for splash in splashes.iter_mut() {
-                weather::step_splash(splash, dt);
+                if weather == Weather::Starfall {
+                    weather::step_spark(splash, dt);
+                } else {
+                    weather::step_splash(splash, dt);
+                }
             }
             splashes.retain(|s| s.life > 0.0);
         }
     }
 
-    /// Append one sprite per live particle and pile chunk.
+    /// Append one sprite per live particle, pile chunk, and subtle lightning
+    /// brighten quad.
     pub fn write_sprites(&self, out: &mut Vec<Sprite>) {
+        if self.lightning_alpha > 0.0 {
+            out.push(Sprite {
+                pos: [0.0, 0.0],
+                size: [self.width, self.height],
+                alpha: self.lightning_alpha,
+                variant: crate::sprite::SOLID_VARIANT,
+            });
+        }
         for slot in self.pools.iter().flatten() {
             for p in &slot.particles {
                 if !p.piled {
@@ -497,10 +580,26 @@ mod tests {
     #[test]
     fn multiple_effects_coexist() {
         let scene = scene_with_all(5);
-        assert_eq!(scene.enabled_count(), 3);
+        assert_eq!(scene.enabled_count(), Weather::COUNT);
         let mut out = Vec::new();
         scene.write_sprites(&mut out);
-        assert_eq!(out.len(), 3 * Intensity::Low.capacity());
+        assert_eq!(out.len(), Weather::COUNT * Intensity::Low.capacity());
+    }
+
+    #[test]
+    fn lightning_is_off_by_default_and_respects_reduce_motion() {
+        let mut scene = Scene::new(W, H, 42);
+        scene.set_enabled(Weather::Rain, true);
+        for _ in 0..1200 {
+            scene.update(DT);
+            assert_eq!(scene.lightning_alpha(), 0.0);
+        }
+        scene.set_lightning(true);
+        scene.set_reduce_motion(true);
+        for _ in 0..1200 {
+            scene.update(DT);
+            assert_eq!(scene.lightning_alpha(), 0.0);
+        }
     }
 
     #[test]
