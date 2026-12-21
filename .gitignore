@@ -1,3 +1,5 @@
 /target
+relay/node_modules
+relay/.wrangler
 # screenshot-test output (repo root only; pack assets elsewhere stay tracked)
 /*.png

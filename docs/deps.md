@@ -36,3 +36,8 @@ No `rand`: a 32-bit xorshift gives deterministic seeding with zero dependency we
 - objc2 0.5 (platform, macOS only) - configure NSWindow click-through, window level, and Space/Mission Control collection behavior; already in `Cargo.lock` via winit. MIT.
 - core-foundation 0.9 (platform, macOS only) - read `CGWindowListCopyWindowInfo` dictionaries (bounds, layer, owner PID only); already in `Cargo.lock` via winit. MIT/Apache-2.0.
 - core-graphics 0.23 (platform, macOS only) - `CGWindowListCopyWindowInfo` and display bounds/scale for Retina & fullscreen detection; already in `Cargo.lock` via winit. MIT/Apache-2.0.
+
+## Phase 6 (protocol & relay)
+
+- serde_json 1 (proto) - versioned JSON wire format shared with the Cloudflare relay (AGENTS.md workspace layout). Small, MIT/Apache-2.0.
+- thiserror 2 (proto) - typed protocol validation errors; already in workspace via `assets`. MIT/Apache-2.0.
