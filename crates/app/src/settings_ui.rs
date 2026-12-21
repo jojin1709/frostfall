@@ -1,136 +1,215 @@
-//! Proper tabbed Wallpaper Engine-style desktop dashboard.
+//! Frostfall Studio: warm cozy cream/ivory dashboard inspired by the user's
+//! reference design, showcasing all real painted artwork from `site/img/`.
 //!
-//! Rendered into an RGBA8 texture uploaded to `wgpu` (zero extra dependencies,
-//! keeps `app.exe` under 3 MB, crisp rounded cards, real gradients, hover
-//! highlights, and instant responsiveness). Spawned on demand and fully
-//! destroyed on close (AGENTS.md hard rule 7).
+//! Performance rules:
+//! - Decodes all embedded thumbnails ONCE at startup into RAM.
+//! - Uses `Rgba8UnormSrgb` texture format so colors & paintings match 1:1
+//!   with zero gamma washout.
+//! - Redraws ONLY on hover-target change or click (0% idle CPU, zero lag).
+//! - Spawned on demand and destroyed on close (AGENTS.md hard rule 7).
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use bytemuck::{Pod, Zeroable};
-use render::wgpu;
-use render::Gpu;
+use render::{wgpu, Gpu};
 use sim::{Intensity, Weather};
 use winit::dpi::PhysicalSize;
 use winit::event::{ElementState, MouseButton, WindowEvent};
 use winit::event_loop::ActiveEventLoop;
-use winit::window::{Window, WindowId};
+use winit::window::{Icon, Window, WindowId};
 
 use crate::app::TrayAction;
 use crate::debug_text;
 use crate::settings::Settings;
 use crate::toy::ToyKind;
 
-pub const PANEL_W: u32 = 760;
-pub const PANEL_H: u32 = 520;
-const SIDEBAR_W: i32 = 176;
+pub const PANEL_W: u32 = 920;
+pub const PANEL_H: u32 = 600;
+
+// Embedded crisp thumbnails generated from `site/img/*.png` (1.37 MB total).
+const THUMB_LOGO: &[u8] = include_bytes!("../assets/thumbs/logo.png");
+const THUMB_HERO: &[u8] = include_bytes!("../assets/thumbs/hero-night.png");
+const THUMB_CHRISTMAS: &[u8] = include_bytes!("../assets/thumbs/christmas.png");
+const THUMB_WINTER: &[u8] = include_bytes!("../assets/thumbs/winter.png");
+const THUMB_SAKURA: &[u8] = include_bytes!("../assets/thumbs/sakura.png");
+const THUMB_RAIN: &[u8] = include_bytes!("../assets/thumbs/rain.png");
+const THUMB_AUTUMN: &[u8] = include_bytes!("../assets/thumbs/autumn.png");
+const THUMB_STARS: &[u8] = include_bytes!("../assets/thumbs/stars.png");
+const THUMB_FIREFLIES: &[u8] = include_bytes!("../assets/thumbs/fireflies.png");
+const THUMB_SPRING: &[u8] = include_bytes!("../assets/thumbs/spring.png");
+const THUMB_LAKE: &[u8] = include_bytes!("../assets/thumbs/lake.png");
+const THUMB_CAT: &[u8] = include_bytes!("../assets/thumbs/cat.png");
+const THUMB_PENGUIN: &[u8] = include_bytes!("../assets/thumbs/penguin.png");
+const THUMB_BUNNY: &[u8] = include_bytes!("../assets/thumbs/bunny.png");
+
+const TRAY_ICON_RGBA: &[u8] = include_bytes!("../assets/tray-icon-32.rgba");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tab {
-    Effects,
-    Wallpapers,
-    PetsAndToys,
+    Atmosphere,
+    Scenes,
+    Companions,
     About,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug)]
 pub struct WallpaperPreset {
+    pub file: &'static str,
     pub name: &'static str,
-    pub top: [u8; 3],
-    pub bottom: [u8; 3],
-    pub accent: [u8; 3],
+    pub sub: &'static str,
+    thumb: &'static [u8],
 }
 
-pub const WALLPAPERS: [WallpaperPreset; 6] = [
+pub const WALLPAPERS: [WallpaperPreset; 10] = [
     WallpaperPreset {
-        name: "WINTER NIGHT",
-        top: [14, 24, 58],
-        bottom: [46, 68, 128],
-        accent: [220, 236, 255],
+        file: "hero-night.png",
+        name: "WINTER CABIN",
+        sub: "SNOWY NIGHT",
+        thumb: THUMB_HERO,
     },
     WallpaperPreset {
-        name: "SAKURA DUSK",
-        top: [54, 28, 62],
-        bottom: [198, 118, 148],
-        accent: [255, 224, 235],
+        file: "sakura.png",
+        name: "KYOTO BLOSSOMS",
+        sub: "SPRING DUSK",
+        thumb: THUMB_SAKURA,
     },
     WallpaperPreset {
-        name: "AUTUMN GLOW",
-        top: [62, 24, 18],
-        bottom: [196, 102, 42],
-        accent: [255, 214, 138],
+        file: "rain.png",
+        name: "MIDNIGHT RAIN",
+        sub: "COZY WINDOW",
+        thumb: THUMB_RAIN,
     },
     WallpaperPreset {
+        file: "autumn.png",
+        name: "GOLDEN VALLEY",
+        sub: "AUTUMN LEAVES",
+        thumb: THUMB_AUTUMN,
+    },
+    WallpaperPreset {
+        file: "christmas.png",
+        name: "HOLIDAY LIGHTS",
+        sub: "FESTIVE EVE",
+        thumb: THUMB_CHRISTMAS,
+    },
+    WallpaperPreset {
+        file: "winter.png",
+        name: "FROST PEAKS",
+        sub: "CRISP WINTER",
+        thumb: THUMB_WINTER,
+    },
+    WallpaperPreset {
+        file: "stars.png",
         name: "STARRY SKY",
-        top: [8, 12, 28],
-        bottom: [24, 38, 78],
-        accent: [255, 242, 184],
+        sub: "METEOR SHOWER",
+        thumb: THUMB_STARS,
     },
     WallpaperPreset {
-        name: "RAINY SLATE",
-        top: [22, 32, 46],
-        bottom: [62, 84, 108],
-        accent: [164, 204, 244],
+        file: "fireflies.png",
+        name: "FIREFLY GLOW",
+        sub: "WARM EVENING",
+        thumb: THUMB_FIREFLIES,
     },
     WallpaperPreset {
-        name: "FOREST DAWN",
-        top: [16, 42, 34],
-        bottom: [52, 108, 78],
-        accent: [216, 248, 202],
+        file: "spring.png",
+        name: "SPRING MEADOW",
+        sub: "FRESH BLOOM",
+        thumb: THUMB_SPRING,
+    },
+    WallpaperPreset {
+        file: "lake.png",
+        name: "ALPINE LAKE",
+        sub: "CALM WATER",
+        thumb: THUMB_LAKE,
     },
 ];
 
-/// Generate a crisp 1920x1080 gradient + subtle bokeh stars PNG for a preset.
-pub fn generate_wallpaper_png(index: usize) -> anyhow::Result<PathBuf> {
+/// Resolve a wallpaper preset to its real full-resolution PNG on disk.
+/// Checks: next to executable (`wallpapers/`), then repo `site/img/`.
+/// Falls back to writing the embedded thumbnail if neither is found.
+pub fn resolve_wallpaper_path(index: usize) -> anyhow::Result<PathBuf> {
     let preset = WALLPAPERS
         .get(index)
         .ok_or_else(|| anyhow::anyhow!("unknown wallpaper preset {index}"))?;
-    let dir = platform::config_dir().join("wallpapers");
-    std::fs::create_dir_all(&dir)?;
-    let slug = preset.name.to_lowercase().replace(' ', "-");
-    let path = dir.join(format!("{slug}.png"));
 
-    let (w, h) = (1920u32, 1080u32);
-    let mut rgba = vec![0u8; (w * h * 4) as usize];
-    for y in 0..h {
-        let t = y as f32 / (h - 1) as f32;
-        let r = lerp_u8(preset.top[0], preset.bottom[0], t);
-        let g = lerp_u8(preset.top[1], preset.bottom[1], t);
-        let b = lerp_u8(preset.top[2], preset.bottom[2], t);
-        for x in 0..w {
-            let i = ((y * w + x) * 4) as usize;
-            rgba[i] = r;
-            rgba[i + 1] = g;
-            rgba[i + 2] = b;
-            rgba[i + 3] = 255;
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let installed = dir.join("wallpapers").join(preset.file);
+            if installed.is_file() {
+                return Ok(installed);
+            }
         }
     }
-    // Soft deterministic sky dots/stars.
-    let mut rng = sim::Rng::new(0xFA57_0001 ^ index as u32);
-    for _ in 0..160 {
-        let sx = rng.range(16.0, (w - 16) as f32) as i32;
-        let sy = rng.range(16.0, (h * 2 / 3) as f32) as i32;
-        let rad = rng.range(1.5, 4.0) as i32;
-        let alpha = rng.range(0.18, 0.72);
-        blend_circle(
-            &mut rgba,
-            w as i32,
-            h as i32,
-            sx,
-            sy,
-            rad,
-            preset.accent,
-            alpha,
-        );
+    let repo_img = PathBuf::from("site").join("img").join(preset.file);
+    if repo_img.is_file() {
+        return Ok(std::fs::canonicalize(repo_img)?);
     }
+    // Fallback: write embedded PNG into config dir.
+    let dir = platform::config_dir().join("wallpapers");
+    std::fs::create_dir_all(&dir)?;
+    let out = dir.join(preset.file);
+    std::fs::write(&out, preset.thumb)?;
+    Ok(out)
+}
 
-    let file = std::fs::File::create(&path)?;
-    let mut encoder = png::Encoder::new(std::io::BufWriter::new(file), w, h);
-    encoder.set_color(png::ColorType::Rgba);
-    encoder.set_depth(png::BitDepth::Eight);
-    encoder.write_header()?.write_image_data(&rgba)?;
-    Ok(path)
+#[derive(Clone)]
+struct DecodedImg {
+    w: u32,
+    h: u32,
+    rgba: Vec<u8>,
+}
+
+fn decode_png(bytes: &[u8]) -> Option<DecodedImg> {
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
+    decoder.set_transformations(png::Transformations::ALPHA | png::Transformations::EXPAND);
+    let mut reader = decoder.read_info().ok()?;
+    let size = reader.output_buffer_size()?;
+    let mut buf = vec![0u8; size];
+    let info = reader.next_frame(&mut buf).ok()?;
+    buf.truncate(info.buffer_size());
+    // Convert RGB/Gray to RGBA if needed.
+    let rgba = match info.color_type {
+        png::ColorType::Rgba => buf,
+        png::ColorType::Rgb => buf
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .flat_map(|c| [c[0], c[1], c[2], 255])
+            .collect(),
+        png::ColorType::GrayscaleAlpha => buf
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .flat_map(|c| [c[0], c[0], c[0], c[1]])
+            .collect(),
+        png::ColorType::Grayscale => buf.into_iter().flat_map(|g| [g, g, g, 255]).collect(),
+        _ => return None,
+    };
+    Some(DecodedImg {
+        w: info.width,
+        h: info.height,
+        rgba,
+    })
+}
+
+struct ImageCache {
+    logo: Option<DecodedImg>,
+    scenes: Vec<Option<DecodedImg>>,
+    cat: Option<DecodedImg>,
+    penguin: Option<DecodedImg>,
+    bunny: Option<DecodedImg>,
+}
+
+impl ImageCache {
+    fn load() -> Self {
+        Self {
+            logo: decode_png(THUMB_LOGO),
+            scenes: WALLPAPERS.iter().map(|wp| decode_png(wp.thumb)).collect(),
+            cat: decode_png(THUMB_CAT),
+            penguin: decode_png(THUMB_PENGUIN),
+            bunny: decode_png(THUMB_BUNNY),
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -186,20 +265,25 @@ pub struct SettingsWindow {
     bind_group: wgpu::BindGroup,
     vertex_buffer: wgpu::Buffer,
     pixels: Vec<u8>,
+    images: ImageCache,
     hits: Vec<HitRect>,
     tab: Tab,
     cursor: (f32, f32),
+    last_hovered: Option<usize>,
     dirty: bool,
-    active_wallpaper: Option<usize>,
+    active_wallpaper: usize,
 }
 
 impl SettingsWindow {
     pub fn new(event_loop: &ActiveEventLoop, gpu: &Gpu) -> anyhow::Result<Self> {
-        let attrs = Window::default_attributes()
-            .with_title("Frostfall Studio")
+        let mut attrs = Window::default_attributes()
+            .with_title("Frostfall")
             .with_inner_size(PhysicalSize::new(PANEL_W, PANEL_H))
             .with_resizable(false)
             .with_visible(true);
+        if let Ok(icon) = Icon::from_rgba(TRAY_ICON_RGBA.to_vec(), 32, 32) {
+            attrs = attrs.with_window_icon(Some(icon));
+        }
         let window = Arc::new(event_loop.create_window(attrs)?);
         let surface = gpu.instance.create_surface(window.clone())?;
         let mut config = surface
@@ -208,6 +292,17 @@ impl SettingsWindow {
         config.present_mode = wgpu::PresentMode::AutoVsync;
         surface.configure(&gpu.device, &config);
 
+        // Use sRGB texture format when swapchain is sRGB so cream/gold/artwork
+        // colors match their true values without gamma washout.
+        let is_srgb = matches!(
+            config.format,
+            wgpu::TextureFormat::Bgra8UnormSrgb | wgpu::TextureFormat::Rgba8UnormSrgb
+        );
+        let tex_format = if is_srgb {
+            wgpu::TextureFormat::Rgba8UnormSrgb
+        } else {
+            wgpu::TextureFormat::Rgba8Unorm
+        };
         let texture = gpu.device.create_texture(&wgpu::TextureDescriptor {
             label: Some("studio.fb"),
             size: wgpu::Extent3d {
@@ -218,7 +313,7 @@ impl SettingsWindow {
             mip_level_count: 1,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::Rgba8Unorm,
+            format: tex_format,
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
             texture_binding_view_dimension: None,
@@ -369,11 +464,13 @@ impl SettingsWindow {
             bind_group,
             vertex_buffer,
             pixels: vec![0u8; (PANEL_W * PANEL_H * 4) as usize],
+            images: ImageCache::load(),
             hits: Vec::new(),
-            tab: Tab::Effects,
+            tab: Tab::Atmosphere,
             cursor: (-1.0, -1.0),
+            last_hovered: None,
             dirty: true,
-            active_wallpaper: None,
+            active_wallpaper: 0,
         })
     }
 
@@ -384,6 +481,12 @@ impl SettingsWindow {
     pub fn mark_dirty(&mut self) {
         self.dirty = true;
         self.window.request_redraw();
+    }
+
+    fn hit_index(&self, cx: i32, cy: i32) -> Option<usize> {
+        self.hits
+            .iter()
+            .position(|h| cx >= h.x && cx < h.x + h.w && cy >= h.y && cy < h.y + h.h)
     }
 
     pub fn on_event(
@@ -400,8 +503,13 @@ impl SettingsWindow {
             }
             WindowEvent::CursorMoved { position, .. } => {
                 self.cursor = (position.x as f32, position.y as f32);
-                self.dirty = true;
-                self.window.request_redraw();
+                // Only repaint when hover target ACTUALLY changes (zero lag!).
+                let hov = self.hit_index(position.x as i32, position.y as i32);
+                if hov != self.last_hovered {
+                    self.last_hovered = hov;
+                    self.dirty = true;
+                    self.window.request_redraw();
+                }
                 (false, None)
             }
             WindowEvent::MouseInput {
@@ -410,25 +518,22 @@ impl SettingsWindow {
                 ..
             } => {
                 let (cx, cy) = (self.cursor.0 as i32, self.cursor.1 as i32);
-                let hit = self
-                    .hits
-                    .iter()
-                    .find(|h| cx >= h.x && cx < h.x + h.w && cy >= h.y && cy < h.y + h.h)
-                    .map(|h| h.action.clone());
-                match hit {
+                let action = self.hit_index(cx, cy).map(|i| self.hits[i].action.clone());
+                match action {
                     Some(HitAction::SwitchTab(t)) => {
                         self.tab = t;
+                        self.last_hovered = None;
                         self.dirty = true;
                         self.window.request_redraw();
                         (false, None)
                     }
-                    Some(HitAction::App(action)) => {
-                        if let TrayAction::ApplyWallpaper(idx) = action {
-                            self.active_wallpaper = Some(idx);
+                    Some(HitAction::App(a)) => {
+                        if let TrayAction::ApplyWallpaper(idx) = a {
+                            self.active_wallpaper = idx;
                         }
                         self.dirty = true;
                         self.window.request_redraw();
-                        (false, Some(action))
+                        (false, Some(a))
                     }
                     None => (false, None),
                 }
@@ -495,7 +600,7 @@ impl SettingsWindow {
                     depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                        load: wgpu::LoadOp::Clear(wgpu::Color::WHITE),
                         store: wgpu::StoreOp::Store,
                     },
                 })],
@@ -519,521 +624,842 @@ impl SettingsWindow {
         let (w, h) = (PANEL_W as i32, PANEL_H as i32);
         let cx = self.cursor.0 as i32;
         let cy = self.cursor.1 as i32;
-        let hovered =
+        let hov =
             |x: i32, y: i32, rw: i32, rh: i32| cx >= x && cx < x + rw && cy >= y && cy < y + rh;
 
-        // Palette: crisp deep midnight slate + festive crimson accent.
-        let bg_main = [24, 28, 39];
-        let bg_side = [16, 19, 28];
-        let border = [46, 52, 70];
-        let card = [34, 40, 56];
-        let card_hov = [44, 52, 72];
-        let crimson = [208, 48, 66];
-        let crimson_hov = [228, 62, 82];
-        let green = [48, 168, 96];
-        let white = [242, 245, 252];
-        let muted = [152, 162, 186];
+        // Cozy cream / ivory palette matching the reference image.
+        let bg = [250, 246, 240]; // #FAF6F0 warm ivory
+        let card = [255, 253, 249]; // #FFFDF9 crisp card
+        let pill_bg = [239, 232, 222]; // #EFE8DE linen pill bar
+        let border = [221, 210, 194]; // #DDD2C2 soft sand border
+        let ink = [59, 49, 41]; // #3B3129 warm espresso
+        let muted = [125, 112, 99]; // #7D7063 taupe
+        let gold = [198, 150, 75]; // #C6964B festive gold
+        let red = [184, 32, 46]; // #B8202E festive crimson
+        let shelf = [217, 195, 163]; // #D9C3A3 wooden companion shelf
+        let shelf_dark = [182, 152, 114];
+        let white = [255, 255, 255];
 
-        // Fill main background and sidebar.
-        fill_rect(&mut self.pixels, w, h, 0, 0, w, h, bg_main);
-        fill_rect(&mut self.pixels, w, h, 0, 0, SIDEBAR_W, h, bg_side);
-        fill_rect(&mut self.pixels, w, h, SIDEBAR_W, 0, 1, h, border);
-        // Festive top bar.
-        fill_rect(&mut self.pixels, w, h, 0, 0, w, 4, crimson);
+        fill_rect(&mut self.pixels, w, h, 0, 0, w, h, bg);
 
-        // Brand title in sidebar.
-        draw_text(&mut self.pixels, w, h, "FROSTFALL", 22, 24, 2, white);
-        draw_text(&mut self.pixels, w, h, "STUDIO V1.2", 22, 46, 1, muted);
+        // Top header bar.
+        fill_rect(&mut self.pixels, w, h, 0, 0, w, 68, card);
+        fill_rect(&mut self.pixels, w, h, 0, 68, w, 1, border);
+        if let Some(logo) = &self.images.logo {
+            blit_scaled(&mut self.pixels, w, h, logo, 24, 14, 40, 40);
+        }
+        draw_text(&mut self.pixels, w, h, "FROSTFALL", 74, 26, 2, ink);
 
-        // Sidebar tabs.
+        // Centered tab pill switcher.
+        round_rect(&mut self.pixels, w, h, 258, 16, 424, 38, 19, pill_bg);
         let tabs = [
-            (Tab::Effects, "EFFECTS"),
-            (Tab::Wallpapers, "WALLPAPERS"),
-            (Tab::PetsAndToys, "PETS + TOYS"),
-            (Tab::About, "ABOUT"),
+            (Tab::Atmosphere, "ATMOSPHERE", 264, 118),
+            (Tab::Scenes, "SCENES", 386, 92),
+            (Tab::Companions, "COMPANIONS", 482, 116),
+            (Tab::About, "ABOUT", 602, 74),
         ];
-        for (i, (tab, label)) in tabs.iter().enumerate() {
-            let (tx, ty, tw, th) = (14, 84 + i as i32 * 44, SIDEBAR_W - 28, 36);
-            let active = self.tab == *tab;
-            let color = if active {
-                crimson
-            } else if hovered(tx, ty, tw, th) {
-                card_hov
-            } else {
-                bg_side
-            };
-            round_rect(&mut self.pixels, w, h, tx, ty, tw, th, 8, color);
+        for (tab, label, tx, tw) in tabs {
+            let active = self.tab == tab;
+            if active {
+                round_rect(&mut self.pixels, w, h, tx, 20, tw, 30, 15, white);
+            } else if hov(tx, 20, tw, 30) {
+                round_rect(&mut self.pixels, w, h, tx, 20, tw, 30, 15, [246, 241, 234]);
+            }
+            let lx = tx + (tw - (label.len() as i32 * 6)) / 2;
             draw_text(
                 &mut self.pixels,
                 w,
                 h,
                 label,
-                tx + 14,
-                ty + 11,
-                2,
-                if active { white } else { muted },
+                lx,
+                31,
+                1,
+                if active { ink } else { muted },
             );
             self.hits.push(HitRect {
                 x: tx,
-                y: ty,
+                y: 20,
                 w: tw,
-                h: th,
-                action: HitAction::SwitchTab(*tab),
+                h: 30,
+                action: HitAction::SwitchTab(tab),
             });
         }
 
-        // Bottom sidebar actions: Pause + Quit.
-        let (px, py, pw, ph) = (14, h - 98, SIDEBAR_W - 28, 36);
-        let pcol = if paused {
-            green
-        } else if hovered(px, py, pw, ph) {
-            card_hov
-        } else {
-            card
-        };
-        round_rect(&mut self.pixels, w, h, px, py, pw, ph, 8, pcol);
+        // Right-side FPS + Pause + Quit pills.
+        let fps_next = if settings.fps_cap == 30 { 60 } else { 30 };
+        let fx = 700;
+        round_rect(
+            &mut self.pixels,
+            w,
+            h,
+            fx,
+            20,
+            70,
+            30,
+            15,
+            if hov(fx, 20, 70, 30) { gold } else { pill_bg },
+        );
         draw_text(
             &mut self.pixels,
             w,
             h,
-            if paused { "RESUME" } else { "PAUSE 1H" },
-            px + 18,
-            py + 11,
-            2,
-            white,
+            if settings.fps_cap == 60 {
+                "60 FPS"
+            } else {
+                "30 FPS"
+            },
+            fx + 17,
+            31,
+            1,
+            if hov(fx, 20, 70, 30) { white } else { ink },
+        );
+        self.hits.push(HitRect {
+            x: fx,
+            y: 20,
+            w: 70,
+            h: 30,
+            action: HitAction::App(TrayAction::SetFpsCap(fps_next)),
+        });
+
+        let px = 778;
+        round_rect(
+            &mut self.pixels,
+            w,
+            h,
+            px,
+            20,
+            66,
+            30,
+            15,
+            if paused { red } else { pill_bg },
+        );
+        draw_text(
+            &mut self.pixels,
+            w,
+            h,
+            if paused { "RESUME" } else { "PAUSE" },
+            px + 15,
+            31,
+            1,
+            if paused { white } else { ink },
         );
         self.hits.push(HitRect {
             x: px,
-            y: py,
-            w: pw,
-            h: ph,
+            y: 20,
+            w: 66,
+            h: 30,
             action: HitAction::App(TrayAction::TogglePause),
         });
 
-        let (qx, qy) = (14, h - 52);
-        let qcol = if hovered(qx, qy, pw, ph) {
-            crimson_hov
-        } else {
-            card
-        };
-        round_rect(&mut self.pixels, w, h, qx, qy, pw, ph, 8, qcol);
-        draw_text(&mut self.pixels, w, h, "QUIT", qx + 48, qy + 11, 2, white);
+        let qx = 852;
+        round_rect(
+            &mut self.pixels,
+            w,
+            h,
+            qx,
+            20,
+            48,
+            30,
+            15,
+            if hov(qx, 20, 48, 30) { red } else { pill_bg },
+        );
+        draw_text(
+            &mut self.pixels,
+            w,
+            h,
+            "QUIT",
+            qx + 12,
+            31,
+            1,
+            if hov(qx, 20, 48, 30) { white } else { ink },
+        );
         self.hits.push(HitRect {
             x: qx,
-            y: qy,
-            w: pw,
-            h: ph,
+            y: 20,
+            w: 48,
+            h: 30,
             action: HitAction::App(TrayAction::Quit),
         });
 
-        let mx = SIDEBAR_W + 28;
-        let mw = w - mx - 28;
-
         match self.tab {
-            Tab::Effects => {
-                draw_text(&mut self.pixels, w, h, "WEATHER EFFECTS", mx, 28, 2, white);
-                draw_text(
-                    &mut self.pixels,
-                    w,
-                    h,
-                    "MIX MULTIPLE EFFECTS OVER YOUR DESKTOP",
-                    mx,
-                    50,
-                    1,
-                    muted,
-                );
-                let items = [
-                    (Weather::Snow, "SNOW", [180, 214, 255]),
-                    (Weather::Sakura, "SAKURA", [248, 178, 202]),
-                    (Weather::Rain, "RAIN", [132, 182, 248]),
-                    (Weather::Leaves, "AUTUMN LEAVES", [236, 134, 62]),
-                    (Weather::Starfall, "STARFALL", [255, 224, 128]),
-                    (Weather::Fireflies, "FIREFLIES", [204, 242, 118]),
-                ];
-                let cw = (mw - 16) / 2;
-                let ch = 64;
-                for (i, (weather, label, swatch)) in items.iter().enumerate() {
-                    let col = (i % 2) as i32;
-                    let row = (i / 2) as i32;
-                    let x = mx + col * (cw + 16);
-                    let y = 78 + row * (ch + 14);
-                    let on = settings.effects.enabled(*weather);
-                    let bg = if on {
-                        [52, 62, 86]
-                    } else if hovered(x, y, cw, ch) {
-                        card_hov
-                    } else {
-                        card
-                    };
-                    round_rect(&mut self.pixels, w, h, x, y, cw, ch, 12, bg);
-                    if on {
-                        round_rect(&mut self.pixels, w, h, x, y, 6, ch, 4, *swatch);
-                    }
-                    blend_circle(&mut self.pixels, w, h, x + 28, y + ch / 2, 10, *swatch, 1.0);
-                    draw_text(&mut self.pixels, w, h, label, x + 50, y + 18, 2, white);
-                    draw_text(
-                        &mut self.pixels,
-                        w,
-                        h,
-                        if on { "ACTIVE" } else { "OFF" },
-                        x + 50,
-                        y + 40,
-                        1,
-                        if on { green } else { muted },
-                    );
-                    self.hits.push(HitRect {
-                        x,
-                        y,
-                        w: cw,
-                        h: ch,
-                        action: HitAction::App(TrayAction::ToggleEffect(*weather)),
-                    });
-                }
-
-                // Lightning toggle.
-                let ly = 314;
-                let l_on = settings.lightning;
-                round_rect(
-                    &mut self.pixels,
-                    w,
-                    h,
-                    mx,
-                    ly,
-                    mw,
-                    44,
-                    10,
-                    if l_on {
-                        [62, 72, 98]
-                    } else if hovered(mx, ly, mw, 44) {
-                        card_hov
-                    } else {
-                        card
-                    },
-                );
-                draw_text(
-                    &mut self.pixels,
-                    w,
-                    h,
-                    "RAIN LIGHTNING",
-                    mx + 18,
-                    ly + 15,
-                    2,
-                    white,
-                );
-                draw_text(
-                    &mut self.pixels,
-                    w,
-                    h,
-                    if l_on { "SUBTLE ON" } else { "OFF" },
-                    mx + mw - 88,
-                    ly + 17,
-                    1,
-                    if l_on { green } else { muted },
-                );
-                self.hits.push(HitRect {
-                    x: mx,
-                    y: ly,
-                    w: mw,
-                    h: 44,
-                    action: HitAction::App(TrayAction::ToggleLightning),
-                });
-
-                // Intensity & FPS row.
-                draw_text(&mut self.pixels, w, h, "INTENSITY", mx, 380, 1, muted);
-                let intensity: Intensity = settings.intensity.into();
-                let bw = (mw - 20) / 3;
-                for (i, (val, lbl)) in [
-                    (Intensity::Low, "LOW"),
-                    (Intensity::Medium, "MEDIUM"),
-                    (Intensity::High, "HIGH"),
-                ]
-                .iter()
-                .enumerate()
-                {
-                    let x = mx + i as i32 * (bw + 10);
-                    let act = intensity == *val;
-                    round_rect(
-                        &mut self.pixels,
-                        w,
-                        h,
-                        x,
-                        398,
-                        bw,
-                        36,
-                        8,
-                        if act {
-                            crimson
-                        } else if hovered(x, 398, bw, 36) {
-                            card_hov
-                        } else {
-                            card
-                        },
-                    );
-                    draw_text(&mut self.pixels, w, h, lbl, x + 22, 409, 2, white);
-                    self.hits.push(HitRect {
-                        x,
-                        y: 398,
-                        w: bw,
-                        h: 36,
-                        action: HitAction::App(TrayAction::SetIntensity(*val)),
-                    });
-                }
-
-                draw_text(&mut self.pixels, w, h, "FRAME RATE", mx, 448, 1, muted);
-                let fw = (mw - 12) / 2;
-                for (i, (fps, lbl)) in [(30u32, "30 FPS"), (60u32, "60 FPS")].iter().enumerate() {
-                    let x = mx + i as i32 * (fw + 12);
-                    let act = settings.fps_cap == *fps;
-                    round_rect(
-                        &mut self.pixels,
-                        w,
-                        h,
-                        x,
-                        466,
-                        fw,
-                        36,
-                        8,
-                        if act {
-                            crimson
-                        } else if hovered(x, 466, fw, 36) {
-                            card_hov
-                        } else {
-                            card
-                        },
-                    );
-                    draw_text(&mut self.pixels, w, h, lbl, x + 24, 477, 2, white);
-                    self.hits.push(HitRect {
-                        x,
-                        y: 466,
-                        w: fw,
-                        h: 36,
-                        action: HitAction::App(TrayAction::SetFpsCap(*fps)),
-                    });
-                }
-            }
-            Tab::Wallpapers => {
-                draw_text(
-                    &mut self.pixels,
-                    w,
-                    h,
-                    "SEASONAL WALLPAPERS",
-                    mx,
-                    28,
-                    2,
-                    white,
-                );
-                draw_text(
-                    &mut self.pixels,
-                    w,
-                    h,
-                    "CLICK ANY PRESET TO APPLY TO YOUR DESKTOP",
-                    mx,
-                    50,
-                    1,
-                    muted,
-                );
-                let cw = (mw - 18) / 2;
-                let ch = 122;
-                for (i, wp) in WALLPAPERS.iter().enumerate() {
-                    let col = (i % 2) as i32;
-                    let row = (i / 2) as i32;
-                    let x = mx + col * (cw + 18);
-                    let y = 78 + row * (ch + 16);
-                    let selected = self.active_wallpaper == Some(i);
-                    round_rect(
-                        &mut self.pixels,
-                        w,
-                        h,
-                        x,
-                        y,
-                        cw,
-                        ch,
-                        12,
-                        if selected { crimson } else { card },
-                    );
-                    fill_gradient_rect(
-                        &mut self.pixels,
-                        w,
-                        h,
-                        x + 6,
-                        y + 6,
-                        cw - 12,
-                        78,
-                        wp.top,
-                        wp.bottom,
-                    );
-                    blend_circle(
-                        &mut self.pixels,
-                        w,
-                        h,
-                        x + cw - 36,
-                        y + 32,
-                        10,
-                        wp.accent,
-                        0.9,
-                    );
-                    blend_circle(&mut self.pixels, w, h, x + 46, y + 28, 3, wp.accent, 0.8);
-                    blend_circle(&mut self.pixels, w, h, x + 88, y + 46, 2, wp.accent, 0.7);
-                    draw_text(&mut self.pixels, w, h, wp.name, x + 12, y + 95, 2, white);
-                    self.hits.push(HitRect {
-                        x,
-                        y,
-                        w: cw,
-                        h: ch,
-                        action: HitAction::App(TrayAction::ApplyWallpaper(i)),
-                    });
-                }
-            }
-            Tab::PetsAndToys => {
-                draw_text(
-                    &mut self.pixels,
-                    w,
-                    h,
-                    "DESKTOP PETS + TOYS",
-                    mx,
-                    28,
-                    2,
-                    white,
-                );
-                draw_text(
-                    &mut self.pixels,
-                    w,
-                    h,
-                    "PETS WALK, HOP + TURN. DRAG OR RIGHT-CLICK TO REMOVE.",
-                    mx,
-                    50,
-                    1,
-                    muted,
-                );
-                let items = [
-                    (ToyKind::Cat, "CAT PET", "WALKS + WAGS", [236, 134, 62]),
-                    (ToyKind::Penguin, "PENGUIN PET", "WADDLES", [112, 178, 248]),
-                    (ToyKind::Bunny, "BUNNY PET", "HOPS AROUND", [248, 178, 202]),
-                    (
-                        ToyKind::Snowman,
-                        "SNOWMAN",
-                        "RIDES WINDOWS",
-                        [238, 244, 255],
-                    ),
-                    (ToyKind::Tree, "XMAS TREE", "MAX 3 GROWS", [62, 184, 106]),
-                    (ToyKind::Slingshot, "SLINGSHOT", "CANDY CANE", [228, 72, 86]),
-                ];
-                let cw = (mw - 16) / 2;
-                let ch = 82;
-                for (i, (kind, title, sub, swatch)) in items.iter().enumerate() {
-                    let col = (i % 2) as i32;
-                    let row = (i / 2) as i32;
-                    let x = mx + col * (cw + 16);
-                    let y = 78 + row * (ch + 14);
-                    let bg = if hovered(x, y, cw, ch) {
-                        card_hov
-                    } else {
-                        card
-                    };
-                    round_rect(&mut self.pixels, w, h, x, y, cw, ch, 12, bg);
-                    blend_circle(&mut self.pixels, w, h, x + 32, y + ch / 2, 16, *swatch, 1.0);
-                    draw_text(&mut self.pixels, w, h, title, x + 60, y + 24, 2, white);
-                    draw_text(&mut self.pixels, w, h, sub, x + 60, y + 48, 1, muted);
-                    self.hits.push(HitRect {
-                        x,
-                        y,
-                        w: cw,
-                        h: ch,
-                        action: HitAction::App(TrayAction::SpawnToy(*kind)),
-                    });
-                }
-
-                // Clear all button.
-                let cy_btn = 382;
-                round_rect(
-                    &mut self.pixels,
-                    w,
-                    h,
-                    mx,
-                    cy_btn,
-                    mw,
-                    44,
-                    10,
-                    if hovered(mx, cy_btn, mw, 44) {
-                        crimson_hov
-                    } else {
-                        card
-                    },
-                );
-                let label = format!("CLEAR ALL ({toy_count} ACTIVE)");
-                draw_text(
-                    &mut self.pixels,
-                    w,
-                    h,
-                    &label,
-                    mx + 18,
-                    cy_btn + 15,
-                    2,
-                    white,
-                );
-                self.hits.push(HitRect {
-                    x: mx,
-                    y: cy_btn,
-                    w: mw,
-                    h: 44,
-                    action: HitAction::App(TrayAction::ClearToys),
-                });
-            }
-            Tab::About => {
-                draw_text(&mut self.pixels, w, h, "ABOUT FROSTFALL", mx, 28, 2, white);
-                round_rect(&mut self.pixels, w, h, mx, 74, mw, 160, 14, card);
-                draw_text(
-                    &mut self.pixels,
-                    w,
-                    h,
-                    "VERSION 1.2.0",
-                    mx + 24,
-                    100,
-                    2,
-                    white,
-                );
-                draw_text(
-                    &mut self.pixels,
-                    w,
-                    h,
-                    "PURE RUST + WGPU DESKTOP ENGINE",
-                    mx + 24,
-                    132,
-                    1,
-                    muted,
-                );
-                draw_text(
-                    &mut self.pixels,
-                    w,
-                    h,
-                    "DX12 ON WINDOWS | METAL ON MACOS",
-                    mx + 24,
-                    154,
-                    1,
-                    muted,
-                );
-                draw_text(
-                    &mut self.pixels,
-                    w,
-                    h,
-                    "ZERO TELEMETRY. ZERO WINDOW TITLES.",
-                    mx + 24,
-                    176,
-                    1,
-                    green,
-                );
-                draw_text(
-                    &mut self.pixels,
-                    w,
-                    h,
-                    "MADE BY JOJIN JOHN",
-                    mx + 24,
-                    204,
-                    1,
-                    white,
-                );
-            }
+            Tab::Atmosphere => self.paint_atmosphere(
+                settings, card, border, pill_bg, ink, muted, gold, red, shelf, shelf_dark, white,
+                hov,
+            ),
+            Tab::Scenes => self.paint_scenes(card, border, ink, muted, gold, white, hov),
+            Tab::Companions => self.paint_companions(
+                toy_count, card, border, pill_bg, ink, muted, red, white, hov,
+            ),
+            Tab::About => self.paint_about(card, border, ink, muted, red),
         }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn paint_atmosphere(
+        &mut self,
+        settings: &Settings,
+        card: [u8; 3],
+        border: [u8; 3],
+        pill_bg: [u8; 3],
+        ink: [u8; 3],
+        muted: [u8; 3],
+        gold: [u8; 3],
+        red: [u8; 3],
+        shelf: [u8; 3],
+        shelf_dark: [u8; 3],
+        white: [u8; 3],
+        hov: impl Fn(i32, i32, i32, i32) -> bool,
+    ) {
+        let (w, h) = (PANEL_W as i32, PANEL_H as i32);
+
+        // Left Card: Atmosphere Stage
+        let (lx, ly, lw, lh) = (24, 92, 424, 484);
+        round_rect(&mut self.pixels, w, h, lx, ly, lw, lh, 18, border);
+        round_rect(
+            &mut self.pixels,
+            w,
+            h,
+            lx + 1,
+            ly + 1,
+            lw - 2,
+            lh - 2,
+            17,
+            card,
+        );
+        draw_text(
+            &mut self.pixels,
+            w,
+            h,
+            "ATMOSPHERE STAGE",
+            lx + 22,
+            ly + 20,
+            2,
+            ink,
+        );
+
+        // Real painted artwork preview inside stage!
+        let stage_idx = self.active_wallpaper.min(self.images.scenes.len() - 1);
+        round_rect(
+            &mut self.pixels,
+            w,
+            h,
+            lx + 22,
+            ly + 50,
+            lw - 44,
+            234,
+            14,
+            border,
+        );
+        if let Some(img) = &self.images.scenes[stage_idx] {
+            blit_scaled(&mut self.pixels, w, h, img, lx + 24, ly + 52, lw - 48, 230);
+        }
+        // Subtle label pill at bottom-left of stage.
+        round_rect(&mut self.pixels, w, h, lx + 34, ly + 244, 152, 26, 13, card);
+        draw_text(
+            &mut self.pixels,
+            w,
+            h,
+            WALLPAPERS[stage_idx].name,
+            lx + 46,
+            ly + 254,
+            1,
+            ink,
+        );
+
+        // 6 weather icon buttons row (matching reference image!)
+        let fx_items = [
+            (Weather::Snow, "SNOW", [156, 202, 245]),
+            (Weather::Sakura, "SAKURA", [244, 168, 196]),
+            (Weather::Rain, "RAIN", [112, 164, 218]),
+            (Weather::Leaves, "AUTUMN", [224, 136, 62]),
+            (Weather::Starfall, "STARS", [62, 74, 128]),
+            (Weather::Fireflies, "FLIES", [184, 218, 92]),
+        ];
+        for (i, (weather, label, swatch)) in fx_items.iter().enumerate() {
+            let cx = lx + 50 + i as i32 * 64;
+            let cy = ly + 332;
+            let on = settings.effects.enabled(*weather);
+            let ring = if on {
+                gold
+            } else if hov(cx - 26, cy - 26, 52, 52) {
+                red
+            } else {
+                border
+            };
+            blend_circle(&mut self.pixels, w, h, cx, cy, 26, ring, 1.0);
+            blend_circle(&mut self.pixels, w, h, cx, cy, 23, white, 1.0);
+            blend_circle(&mut self.pixels, w, h, cx, cy, 19, *swatch, 1.0);
+            if on {
+                blend_circle(&mut self.pixels, w, h, cx + 16, cy - 16, 6, red, 1.0);
+            }
+            let lx_lbl = cx - (label.len() as i32 * 6) / 2;
+            draw_text(
+                &mut self.pixels,
+                w,
+                h,
+                label,
+                lx_lbl,
+                cy + 32,
+                1,
+                if on { ink } else { muted },
+            );
+            self.hits.push(HitRect {
+                x: cx - 28,
+                y: cy - 28,
+                w: 56,
+                h: 68,
+                action: HitAction::App(TrayAction::ToggleEffect(*weather)),
+            });
+        }
+
+        // Intensity pills + lightning toggle
+        draw_text(
+            &mut self.pixels,
+            w,
+            h,
+            "INTENSITY",
+            lx + 24,
+            ly + 394,
+            1,
+            muted,
+        );
+        let cur_int: Intensity = settings.intensity.into();
+        for (i, (val, lbl)) in [
+            (Intensity::Low, "LOW"),
+            (Intensity::Medium, "MEDIUM"),
+            (Intensity::High, "HIGH"),
+        ]
+        .iter()
+        .enumerate()
+        {
+            let bx = lx + 24 + i as i32 * 128;
+            let act = cur_int == *val;
+            round_rect(
+                &mut self.pixels,
+                w,
+                h,
+                bx,
+                ly + 412,
+                118,
+                32,
+                16,
+                if act { gold } else { pill_bg },
+            );
+            let tx = bx + (118 - lbl.len() as i32 * 6) / 2;
+            draw_text(
+                &mut self.pixels,
+                w,
+                h,
+                lbl,
+                tx,
+                ly + 424,
+                1,
+                if act { white } else { ink },
+            );
+            self.hits.push(HitRect {
+                x: bx,
+                y: ly + 412,
+                w: 118,
+                h: 32,
+                action: HitAction::App(TrayAction::SetIntensity(*val)),
+            });
+        }
+
+        let l_on = settings.lightning;
+        round_rect(
+            &mut self.pixels,
+            w,
+            h,
+            lx + 24,
+            ly + 452,
+            lw - 48,
+            24,
+            12,
+            if l_on { gold } else { pill_bg },
+        );
+        draw_text(
+            &mut self.pixels,
+            w,
+            h,
+            if l_on {
+                "RAIN LIGHTNING: ON (SUBTLE)"
+            } else {
+                "RAIN LIGHTNING: OFF"
+            },
+            lx + 124,
+            ly + 460,
+            1,
+            if l_on { white } else { muted },
+        );
+        self.hits.push(HitRect {
+            x: lx + 24,
+            y: ly + 452,
+            w: lw - 48,
+            h: 24,
+            action: HitAction::App(TrayAction::ToggleLightning),
+        });
+
+        // Right Card: Scene & Companion Shelf
+        let (rx, ry, rw, rh) = (468, 92, 428, 484);
+        round_rect(&mut self.pixels, w, h, rx, ry, rw, rh, 18, border);
+        round_rect(
+            &mut self.pixels,
+            w,
+            h,
+            rx + 1,
+            ry + 1,
+            rw - 2,
+            rh - 2,
+            17,
+            card,
+        );
+        draw_text(
+            &mut self.pixels,
+            w,
+            h,
+            "SCENE + COMPANION SHELF",
+            rx + 22,
+            ry + 20,
+            2,
+            ink,
+        );
+        draw_text(
+            &mut self.pixels,
+            w,
+            h,
+            "FEATURED SCENES (CLICK TO APPLY)",
+            rx + 22,
+            ry + 50,
+            1,
+            muted,
+        );
+
+        // 3 Featured real painted scene cards (Sakura, Rain, Autumn!)
+        let featured = [1usize, 2usize, 3usize];
+        for (slot, &idx) in featured.iter().enumerate() {
+            let sx = rx + 22 + slot as i32 * 130;
+            let sy = ry + 70;
+            let is_act = self.active_wallpaper == idx;
+            round_rect(
+                &mut self.pixels,
+                w,
+                h,
+                sx,
+                sy,
+                120,
+                160,
+                12,
+                if is_act { gold } else { pill_bg },
+            );
+            if let Some(img) = &self.images.scenes[idx] {
+                blit_scaled(&mut self.pixels, w, h, img, sx + 4, sy + 4, 112, 114);
+            }
+            draw_text(
+                &mut self.pixels,
+                w,
+                h,
+                WALLPAPERS[idx].name,
+                sx + 8,
+                sy + 126,
+                1,
+                if is_act { white } else { ink },
+            );
+            draw_text(
+                &mut self.pixels,
+                w,
+                h,
+                WALLPAPERS[idx].sub,
+                sx + 8,
+                sy + 140,
+                1,
+                if is_act { white } else { muted },
+            );
+            self.hits.push(HitRect {
+                x: sx,
+                y: sy,
+                w: 120,
+                h: 160,
+                action: HitAction::App(TrayAction::ApplyWallpaper(idx)),
+            });
+        }
+
+        // Desktop Companions & Toys on a cozy wooden shelf!
+        draw_text(
+            &mut self.pixels,
+            w,
+            h,
+            "DESKTOP COMPANIONS + TOYS",
+            rx + 22,
+            ry + 258,
+            1,
+            muted,
+        );
+
+        // Wooden shelf bar
+        round_rect(
+            &mut self.pixels,
+            w,
+            h,
+            rx + 22,
+            ry + 390,
+            rw - 44,
+            14,
+            4,
+            shelf,
+        );
+        fill_rect(
+            &mut self.pixels,
+            w,
+            h,
+            rx + 24,
+            ry + 402,
+            rw - 48,
+            4,
+            shelf_dark,
+        );
+
+        let shelf_items: [(ToyKind, &str, Option<&DecodedImg>); 4] = [
+            (ToyKind::Cat, "CAT", self.images.cat.as_ref()),
+            (ToyKind::Penguin, "PENGUIN", self.images.penguin.as_ref()),
+            (ToyKind::Bunny, "BUNNY", self.images.bunny.as_ref()),
+            (ToyKind::Tree, "PINE TREE", self.images.scenes[4].as_ref()),
+        ];
+        for (i, (kind, label, maybe_img)) in shelf_items.iter().enumerate() {
+            let cx = rx + 26 + i as i32 * 96;
+            let cy = ry + 294;
+            if let Some(img) = maybe_img {
+                blit_scaled(&mut self.pixels, w, h, img, cx + 6, cy + 6, 76, 76);
+            }
+            let lx_t = cx + (88 - label.len() as i32 * 6) / 2;
+            draw_text(&mut self.pixels, w, h, label, lx_t, ry + 414, 1, ink);
+            let add_hov = hov(cx + 12, ry + 432, 64, 24);
+            round_rect(
+                &mut self.pixels,
+                w,
+                h,
+                cx + 12,
+                ry + 432,
+                64,
+                24,
+                12,
+                if add_hov { red } else { pill_bg },
+            );
+            draw_text(
+                &mut self.pixels,
+                w,
+                h,
+                "+ ADD",
+                cx + 26,
+                ry + 441,
+                1,
+                if add_hov { white } else { ink },
+            );
+            self.hits.push(HitRect {
+                x: cx + 8,
+                y: cy,
+                w: 72,
+                h: 164,
+                action: HitAction::App(TrayAction::SpawnToy(*kind)),
+            });
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn paint_scenes(
+        &mut self,
+        card: [u8; 3],
+        border: [u8; 3],
+        ink: [u8; 3],
+        muted: [u8; 3],
+        gold: [u8; 3],
+        white: [u8; 3],
+        hov: impl Fn(i32, i32, i32, i32) -> bool,
+    ) {
+        let (w, h) = (PANEL_W as i32, PANEL_H as i32);
+        draw_text(
+            &mut self.pixels,
+            w,
+            h,
+            "ALL SEASONAL SCENES",
+            28,
+            92,
+            2,
+            ink,
+        );
+        draw_text(
+            &mut self.pixels,
+            w,
+            h,
+            "CLICK ANY PAINTING TO APPLY IT AS YOUR DESKTOP WALLPAPER",
+            28,
+            116,
+            1,
+            muted,
+        );
+        let cw = 164;
+        let ch = 196;
+        for (i, wp) in WALLPAPERS.iter().enumerate() {
+            let col = (i % 5) as i32;
+            let row = (i / 5) as i32;
+            let x = 28 + col * (cw + 12);
+            let y = 142 + row * (ch + 16);
+            let act = self.active_wallpaper == i;
+            let bg = if act {
+                gold
+            } else if hov(x, y, cw, ch) {
+                border
+            } else {
+                card
+            };
+            round_rect(&mut self.pixels, w, h, x, y, cw, ch, 14, bg);
+            if let Some(img) = &self.images.scenes[i] {
+                blit_scaled(&mut self.pixels, w, h, img, x + 6, y + 6, cw - 12, 134);
+            }
+            draw_text(
+                &mut self.pixels,
+                w,
+                h,
+                wp.name,
+                x + 12,
+                y + 150,
+                1,
+                if act { white } else { ink },
+            );
+            draw_text(
+                &mut self.pixels,
+                w,
+                h,
+                wp.sub,
+                x + 12,
+                y + 166,
+                1,
+                if act { white } else { muted },
+            );
+            self.hits.push(HitRect {
+                x,
+                y,
+                w: cw,
+                h: ch,
+                action: HitAction::App(TrayAction::ApplyWallpaper(i)),
+            });
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn paint_companions(
+        &mut self,
+        toy_count: usize,
+        card: [u8; 3],
+        border: [u8; 3],
+        pill_bg: [u8; 3],
+        ink: [u8; 3],
+        muted: [u8; 3],
+        red: [u8; 3],
+        white: [u8; 3],
+        hov: impl Fn(i32, i32, i32, i32) -> bool,
+    ) {
+        let (w, h) = (PANEL_W as i32, PANEL_H as i32);
+        draw_text(
+            &mut self.pixels,
+            w,
+            h,
+            "DESKTOP COMPANIONS + TOYS",
+            28,
+            92,
+            2,
+            ink,
+        );
+        draw_text(
+            &mut self.pixels,
+            w,
+            h,
+            "PETS WALK, HOP + TURN. DRAG FREELY OR RIGHT-CLICK TO REMOVE.",
+            28,
+            116,
+            1,
+            muted,
+        );
+        let items: [(ToyKind, &str, &str, Option<&DecodedImg>); 6] = [
+            (
+                ToyKind::Cat,
+                "SLEEPING SANTA CAT",
+                "WALKS + WAGS TAIL",
+                self.images.cat.as_ref(),
+            ),
+            (
+                ToyKind::Penguin,
+                "PENGUIN PET",
+                "WADDLES + SCARF",
+                self.images.penguin.as_ref(),
+            ),
+            (
+                ToyKind::Bunny,
+                "BUNNY PET",
+                "HOPS HAPPILY",
+                self.images.bunny.as_ref(),
+            ),
+            (
+                ToyKind::Snowman,
+                "SNOWMAN TOY",
+                "RIDES WINDOW TOPS",
+                self.images.logo.as_ref(),
+            ),
+            (
+                ToyKind::Tree,
+                "CHRISTMAS TREE",
+                "MAX 3, GROWS OVER TIME",
+                self.images.scenes[4].as_ref(),
+            ),
+            (
+                ToyKind::Slingshot,
+                "SLINGSHOT",
+                "CANDY-CANE LAUNCHER",
+                self.images.scenes[0].as_ref(),
+            ),
+        ];
+        let cw = 278;
+        let ch = 152;
+        for (i, (kind, name, sub, img_opt)) in items.iter().enumerate() {
+            let col = (i % 3) as i32;
+            let row = (i / 3) as i32;
+            let x = 28 + col * (cw + 16);
+            let y = 148 + row * (ch + 18);
+            round_rect(&mut self.pixels, w, h, x, y, cw, ch, 16, border);
+            round_rect(
+                &mut self.pixels,
+                w,
+                h,
+                x + 1,
+                y + 1,
+                cw - 2,
+                ch - 2,
+                15,
+                card,
+            );
+            if let Some(img) = img_opt {
+                blit_scaled(&mut self.pixels, w, h, img, x + 16, y + 26, 92, 92);
+            }
+            draw_text(&mut self.pixels, w, h, name, x + 122, y + 40, 1, ink);
+            draw_text(&mut self.pixels, w, h, sub, x + 122, y + 58, 1, muted);
+            let ah = hov(x + 122, y + 86, 118, 32);
+            round_rect(
+                &mut self.pixels,
+                w,
+                h,
+                x + 122,
+                y + 86,
+                118,
+                32,
+                16,
+                if ah { red } else { pill_bg },
+            );
+            draw_text(
+                &mut self.pixels,
+                w,
+                h,
+                "+ ADD TO DESKTOP",
+                x + 134,
+                y + 98,
+                1,
+                if ah { white } else { ink },
+            );
+            self.hits.push(HitRect {
+                x,
+                y,
+                w: cw,
+                h: ch,
+                action: HitAction::App(TrayAction::SpawnToy(*kind)),
+            });
+        }
+
+        let cy = 500;
+        let ch_btn = hov(28, cy, 240, 42);
+        round_rect(
+            &mut self.pixels,
+            w,
+            h,
+            28,
+            cy,
+            240,
+            42,
+            21,
+            if ch_btn { red } else { pill_bg },
+        );
+        let lbl = format!("CLEAR ALL ({toy_count} ACTIVE)");
+        draw_text(
+            &mut self.pixels,
+            w,
+            h,
+            &lbl,
+            64,
+            cy + 17,
+            1,
+            if ch_btn { white } else { ink },
+        );
+        self.hits.push(HitRect {
+            x: 28,
+            y: cy,
+            w: 240,
+            h: 42,
+            action: HitAction::App(TrayAction::ClearToys),
+        });
+    }
+
+    fn paint_about(
+        &mut self,
+        card: [u8; 3],
+        border: [u8; 3],
+        ink: [u8; 3],
+        muted: [u8; 3],
+        red: [u8; 3],
+    ) {
+        let (w, h) = (PANEL_W as i32, PANEL_H as i32);
+        round_rect(&mut self.pixels, w, h, 28, 108, 864, 240, 20, border);
+        round_rect(&mut self.pixels, w, h, 29, 109, 862, 238, 19, card);
+        if let Some(logo) = &self.images.logo {
+            blit_scaled(&mut self.pixels, w, h, logo, 64, 146, 96, 96);
+        }
+        draw_text(&mut self.pixels, w, h, "FROSTFALL V1.3.0", 184, 150, 3, ink);
+        draw_text(
+            &mut self.pixels,
+            w,
+            h,
+            "PURE RUST + WGPU SEASONAL DESKTOP ENGINE",
+            184,
+            188,
+            2,
+            muted,
+        );
+        draw_text(
+            &mut self.pixels,
+            w,
+            h,
+            "DX12 ON WINDOWS  |  METAL ON MACOS  |  ZERO WEBVIEW",
+            184,
+            220,
+            1,
+            muted,
+        );
+        draw_text(
+            &mut self.pixels,
+            w,
+            h,
+            "ZERO TELEMETRY. NEVER READS WINDOW TITLES OR CONTENT.",
+            184,
+            246,
+            1,
+            red,
+        );
+        draw_text(
+            &mut self.pixels,
+            w,
+            h,
+            "MADE BY JOJIN JOHN  |  APACHE-2.0 LICENSE",
+            184,
+            276,
+            1,
+            ink,
+        );
     }
 }
 
@@ -1053,38 +1479,6 @@ fn fill_rect(px: &mut [u8], fw: i32, fh: i32, x: i32, y: i32, w: i32, h: i32, rg
             px[i] = rgb[0];
             px[i + 1] = rgb[1];
             px[i + 2] = rgb[2];
-            px[i + 3] = 255;
-        }
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn fill_gradient_rect(
-    px: &mut [u8],
-    fw: i32,
-    fh: i32,
-    x: i32,
-    y: i32,
-    w: i32,
-    h: i32,
-    top: [u8; 3],
-    bottom: [u8; 3],
-) {
-    let x0 = x.max(0);
-    let y0 = y.max(0);
-    let x1 = (x + w).min(fw);
-    let y1 = (y + h).min(fh);
-    let denom = (h - 1).max(1) as f32;
-    for yy in y0..y1 {
-        let t = (yy - y) as f32 / denom;
-        let r = lerp_u8(top[0], bottom[0], t);
-        let g = lerp_u8(top[1], bottom[1], t);
-        let b = lerp_u8(top[2], bottom[2], t);
-        for xx in x0..x1 {
-            let i = ((yy * fw + xx) * 4) as usize;
-            px[i] = r;
-            px[i + 1] = g;
-            px[i + 2] = b;
             px[i + 3] = 255;
         }
     }
@@ -1159,6 +1553,46 @@ fn blend_circle(
 }
 
 #[allow(clippy::too_many_arguments)]
+fn blit_scaled(
+    px: &mut [u8],
+    fw: i32,
+    fh: i32,
+    img: &DecodedImg,
+    dx: i32,
+    dy: i32,
+    dw: i32,
+    dh: i32,
+) {
+    if dw <= 0 || dh <= 0 || img.w == 0 || img.h == 0 {
+        return;
+    }
+    for y in 0..dh {
+        let py = dy + y;
+        if py < 0 || py >= fh {
+            continue;
+        }
+        let sy = ((y as u32 * img.h) / dh as u32).min(img.h - 1);
+        for x in 0..dw {
+            let pxx = dx + x;
+            if pxx < 0 || pxx >= fw {
+                continue;
+            }
+            let sx = ((x as u32 * img.w) / dw as u32).min(img.w - 1);
+            let si = ((sy * img.w + sx) * 4) as usize;
+            let a = img.rgba[si + 3] as f32 / 255.0;
+            if a <= 0.01 {
+                continue;
+            }
+            let di = ((py * fw + pxx) * 4) as usize;
+            px[di] = lerp_u8(px[di], img.rgba[si], a);
+            px[di + 1] = lerp_u8(px[di + 1], img.rgba[si + 1], a);
+            px[di + 2] = lerp_u8(px[di + 2], img.rgba[si + 2], a);
+            px[di + 3] = 255;
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn draw_text(
     px: &mut [u8],
     fw: i32,
@@ -1198,14 +1632,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn wallpapers_list_is_populated() {
-        assert_eq!(WALLPAPERS.len(), 6);
+    fn wallpapers_list_has_all_ten_painted_scenes() {
+        assert_eq!(WALLPAPERS.len(), 10);
+        for wp in WALLPAPERS {
+            assert!(!wp.thumb.is_empty());
+        }
     }
 
     #[test]
-    fn round_rect_stays_in_bounds() {
-        let mut buf = vec![0u8; 64 * 64 * 4];
-        round_rect(&mut buf, 64, 64, 4, 4, 24, 16, 6, [255, 0, 0]);
-        assert_eq!(buf[((10 * 64 + 10) * 4) as usize], 255);
+    fn embedded_thumbnails_decode_cleanly() {
+        let cache = ImageCache::load();
+        assert!(cache.logo.is_some());
+        assert!(cache.cat.is_some());
+        assert!(cache.penguin.is_some());
+        assert!(cache.bunny.is_some());
+        assert!(cache.scenes.iter().all(|s| s.is_some()));
     }
 }

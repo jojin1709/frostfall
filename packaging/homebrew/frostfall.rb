@@ -1,5 +1,5 @@
 cask "frostfall" do
-  version "1.2.0"
+  version "1.3.0"
   sha256 :no_check
 
   arch arm: "arm64", intel: "x86_64"

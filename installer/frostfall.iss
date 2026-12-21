@@ -37,6 +37,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "..\target\release\app.exe"; DestDir: "{app}"; DestName: "Frostfall.exe"; Flags: ignoreversion
+Source: "..\site\img\*.png"; DestDir: "{app}\wallpapers"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\Frostfall"; Filename: "{app}\Frostfall.exe"

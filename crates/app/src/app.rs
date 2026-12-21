@@ -228,7 +228,7 @@ impl FrostfallApp {
                 }
             }
             TrayAction::ApplyWallpaper(idx) => {
-                match crate::settings_ui::generate_wallpaper_png(idx) {
+                match crate::settings_ui::resolve_wallpaper_path(idx) {
                     Ok(path) => {
                         let setter = platform::wallpaper_setter();
                         if let Err(err) = setter.set_wallpaper(&path) {
