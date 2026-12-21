@@ -45,6 +45,7 @@
   .btn-audio:hover{background:var(--card)}
   .btn-audio[aria-pressed="true"]{background:var(--red-soft);border-color:#f2c4c8;color:var(--red)}
   .btn-audio svg{width:15px;height:15px;flex:none}
+  .btn-audio svg[hidden]{display:none!important}
   .lang{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:9px 12px;font-size:13px;font-weight:600;background:#fff}
   .lang-wrap{position:relative}
   .lang-menu{position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.08);padding:6px;min-width:150px;z-index:70}
@@ -347,8 +348,7 @@
     </div>
     <div class="nav-right">
       <button class="btn-audio" id="audioBtn" type="button" aria-pressed="false" aria-label="Toggle Christmas music">
-        <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg>
-        <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" hidden><path d="M11 5 6 9H2v6h4l5 4zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <svg id="audioIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg>
         <span class="audio-label">Audio</span>
       </button>
       <a href="#pricing" class="btn-dl">Download</a>
@@ -560,6 +560,8 @@
   <span>A cookie shows us what to improve on this site. This cookie is only for the website.</span>
   <div class="b"><button class="no" data-c>No thanks</button><button class="ok" data-c>OK</button></div>
 </div>
+
+<audio id="xmasAudio" src="./audio/christmas.mp3" loop preload="none"></audio>
 
 <script>
 const $ = (s, r = document) => r.querySelector(s);
@@ -853,27 +855,21 @@ $('#faqList').addEventListener('toggle', e => { if (e.target.open) document.quer
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 })();
 
-/* ===== Christmas music box audio (Web Audio API, zero external files) ===== */
+/* ===== Christmas soundtrack (preload="none" so page load stays fast) ===== */
 (() => {
   const icoMuted = '<path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/>';
   const icoPlaying = '<path d="M11 5 6 9H2v6h4l5 4zM15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/>';
-  // Jingle Bells chorus (freq Hz, beats)
-  const melody = [
-    [659.25,1],[659.25,1],[659.25,2],
-    [659.25,1],[659.25,1],[659.25,2],
-    [659.25,1],[783.99,1],[523.25,1.5],[587.33,0.5],[659.25,4],
-    [698.46,1],[698.46,1],[698.46,1.5],[698.46,0.5],
-    [698.46,1],[659.25,1],[659.25,1],[659.25,0.5],[659.25,0.5],
-    [659.25,1],[587.33,1],[587.33,1],[659.25,1],[587.33,2],[783.99,2],
-  ];
-  let ctx = null, playing = false, timer = 0, step = 0;
+  const audio = $('#xmasAudio');
+  if (!audio) return;
+  audio.volume = 0.5;
+  let playing = false;
 
   const syncUi = () => {
     const headerBtn = $('#audioBtn');
     if (headerBtn) {
       headerBtn.setAttribute('aria-pressed', String(playing));
-      headerBtn.querySelector('.ico-off').hidden = playing;
-      headerBtn.querySelector('.ico-on').hidden = !playing;
+      const icon = $('#audioIcon');
+      if (icon) icon.innerHTML = playing ? icoPlaying : icoMuted;
       headerBtn.querySelector('.audio-label').textContent = playing ? 'Playing' : 'Audio';
     }
     document.querySelectorAll('[data-audio-toggle]').forEach(b => {
@@ -882,45 +878,16 @@ $('#faqList').addEventListener('toggle', e => { if (e.target.open) document.quer
     });
   };
 
-  const playNote = (freq, durSec) => {
-    if (!ctx || !playing) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.09, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + durSec * 0.95);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + durSec);
-  };
-
-  const scheduleNext = () => {
-    if (!playing) return;
-    const [freq, beats] = melody[step % melody.length];
-    const durMs = beats * 280;
-    playNote(freq, durMs / 1000);
-    step = (step + 1) % melody.length;
-    timer = setTimeout(scheduleNext, durMs);
-  };
+  audio.addEventListener('play', () => { playing = true; syncUi(); });
+  audio.addEventListener('pause', () => { playing = false; syncUi(); });
 
   const toggle = () => {
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      ctx = new AC();
-    }
-    if (ctx.state === 'suspended') ctx.resume();
-    playing = !playing;
-    if (playing) {
-      scheduleNext();
+    if (audio.paused) {
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') p.catch(() => { playing = false; syncUi(); });
     } else {
-      clearTimeout(timer);
+      audio.pause();
     }
-    syncUi();
   };
 
   document.addEventListener('click', e => {
