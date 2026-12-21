@@ -31,12 +31,12 @@
 
 ---
 
-> **Status: early development.** The overlay itself works today (transparent, click-through, per-monitor, GPU snow at 30 FPS). Effects, toys, the friends relay and the macOS port land in the phases described in [docs/PHASES.md](docs/PHASES.md).
+> **Status: active development (Phases 1–4 implemented).** The transparent, click-through, per-monitor overlay runs on Windows 11 today with snow/sakura/rain, window-top snow physics, occlusion, a draggable snowman toy, and a strict pack loader. macOS support (`objc2` + Metal + `CGWindowListCopyWindowInfo`) is implemented and ready for real-Mac verification. See [docs/PHASES.md](docs/PHASES.md) for Phases 5–7.
 
 ## Why Frostfall
 
 - **Truly click-through overlay** - one borderless window per monitor that never blocks a click, never takes focus and never shows up in the taskbar or Alt-Tab.
-- **Tiny and native** - pure Rust with `wgpu`, no Electron or WebView. The release binary is about 2.6 MB.
+- **Tiny and native** - pure Rust with `wgpu`, no Electron or WebView. The release binary (`app.exe`) is **2.78 MB** (under the 15 MB budget).
 - **Low overhead** - 30 FPS cap (30/60 configurable), render pause when nothing moves or a fullscreen app is detected, under 1% idle CPU.
 - **Private by design** - it never reads window titles or desktop content, and there is no telemetry.
 
@@ -94,12 +94,13 @@ Frostfall lives in the system tray. Right-click the tray icon for effects, inten
 
 ```
 crates/
-  app        winit event loop, per-monitor overlays, tray, egui on demand
-  sim        pure physics: particles, weather behaviors, height maps   (Phase 2)
-  render     wgpu instanced quads, procedural atlas                    (Phase 2)
-  platform   OverlayHost / WindowTracker / WallpaperSetter / FullscreenDetector (Phase 2)
+  app        winit event loop, per-monitor overlays, tray menu, toy windows, settings
+  sim        pure physics: particles, weather behaviors, height maps, occlusion (zero OS/GPU deps)
+  render     wgpu instanced quads, procedural atlas (DX12 on Windows, Metal on macOS)
+  platform   OverlayHost / WindowTracker / FullscreenDetector (win.rs, mac.rs, fake.rs)
+  assets     data-only TOML + PNG community pack loader and validator
 site/        the landing page served by GitHub Pages
-docs/        phases, per-phase plans, manual test checklist
+docs/        phases, per-phase plans, deps justification, manual test checklist
 ```
 
 ## Privacy
