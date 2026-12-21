@@ -59,6 +59,7 @@ fn init_logging(debug: bool) {
         Targets::new().with_default(tracing::Level::WARN)
     };
     let subscriber = tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::TRACE)
         .with_target(false)
         .finish()
         .with(filter);
